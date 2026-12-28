@@ -1,0 +1,21 @@
+{
+  "name": "razuklonka",
+  "version": "1.0.0",
+  "description": "Калькулятор клиновидной изоляции: раскладка уклонов плоской кровли плитами разных производителей",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node test/prices.js && node test/pen.js && node test/cities.js && node test/rain.js && node test/negative.js && node test/cuts.js && node test/series.js",
+    "test:page": "node test/ui7.js && node test/ui8.js && node test/ui9.js && node test/ui10.js"
+  },
+  "dependencies": {
+    "clipper-lib": "6.4.2",
+    "jspdf": "4.2.1"
+  },
+  "homepage": "https://razuklonka.pages.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nordlabnet/razuklonka.git"
+  }
+}

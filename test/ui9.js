@@ -1,0 +1,11 @@
+// панель размеров не закрывает поле, точка за краем возвращается в вид, точки не прыгают
+const {chromium}=require('./browser.js');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}).catch(()=>chromium.launch());let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'ОШИБКА',n,c?'':x)};
+for(const [w,h] of [[1000,770],[1500,1000],[390,800]]){const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});await p.route(/googleapis|gstatic/,r=>r.abort());await p.goto(process.argv[2]||require('./browser.js').page);await p.waitForTimeout(2500);await p.selectOption('#t-clear','all');await p.waitForTimeout(500);await p.locator('#stage').scrollIntoViewIfNeeded();
+const g=()=>p.locator('#svg').boundingBox(),dot=()=>p.locator('#ov circle').last().boundingBox();const over=async()=>{const a=await p.locator('#pen').boundingBox(),s=await g();return a.y+a.height<=s.y+1};
+let r=await g();await p.mouse.click(r.x+r.width*.3,r.y+r.height*.7);await p.waitForTimeout(150);const d0=await dot();await p.mouse.move(r.x+r.width*.6,r.y+r.height*.7);await p.keyboard.type('5');await p.keyboard.press('Tab');await p.keyboard.type('0');await p.keyboard.press('Enter');await p.waitForTimeout(200);ok(w+' панель над полем',await over());
+const f=await p.locator('#ov circle').first().boundingBox();ok(w+' первая точка на месте',Math.abs(f.x+f.width/2-d0.x-d0.width/2)<3&&Math.abs(f.y+f.height/2-d0.y-d0.height/2)<3,JSON.stringify([d0,f]));
+for(const [l,a] of [['30','90'],['5','180']]){await p.keyboard.type(l);await p.keyboard.press('Tab');await p.keyboard.type(a);await p.keyboard.press('Enter');await p.waitForTimeout(200)}
+r=await g();const c=await p.locator('#ov circle').all();let vis=c.length>=4;for(const x of c){const q=await x.boundingBox();if(q.y<r.y||q.y+q.height>r.y+r.height||q.x<r.x||q.x+q.width>r.x+r.width)vis=false}ok(w+' все точки видны',vis);ok(w+' панель над полем',await over());await p.screenshot({path:`/tmp/w${w}.png`});
+await p.keyboard.press('Enter');await p.waitForTimeout(600);const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('rz-project-1')).contour);ok(w+' контур 5×30',s.length===4&&Math.abs(s[2][1]-s[0][1]-30)<.001,JSON.stringify(s));await p.close()}
+console.log('ошибок',bad);await b.close()})();

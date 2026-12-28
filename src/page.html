@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<!-- Раскладка уклонов кровли. Copyright (c) 2026 NordLab, лицензия MIT. Внутри jsPDF (MIT), clipper-lib (Boost Software License 1.0) и шрифт Razuklonka Sans, подмножество Liberation Sans, Copyright (c) 2012 Red Hat, Inc., Copyright (c) 2010 Google Corporation (SIL Open Font License 1.1, http://scripts.sil.org/OFL). -->
+<html lang="ru"><head><meta charset="utf-8"><title>Раскладка уклонов кровли</title>
+<meta name="claude:search" content="Инструмент на русском языке для раскладки клиновидного утеплителя на плоской кровле. Человек рисует контур полилинией или загружает DXF, отмечает отверстия и зоны запрета воронок, ставит воронки или доверяет их подбор программе. Можно выбрать производителя плит, загрузить цены из Excel и сравнить стоимость. Страница показывает план плит, схему уклонов, проверку стока и ведомость, выгружает PDF, DXF и XLSX.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101113);--ink:light-dark(#14161a,#f1f1ee);--mut:light-dark(#5d626c,#a3a8b2);--line:light-dark(#d9dbe0,#33363c);--soft:light-dark(#f3f3f1,#1b1d21);--red:light-dark(#d10027,#ff5a70);--blue:light-dark(#0a5cff,#6d9dff);--ok:light-dark(#0b7a45,#4cc88a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Golos Text",Arial,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 20px;background:#17303f;color:#fff}
+h1{font-size:24px;line-height:1.1;font-weight:800;margin:0;flex:1 1 260px}h1 span{display:block;font-size:14px;font-weight:500;line-height:1.3;color:#b9cbd6}
+h2{font-size:17px;font-weight:700;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+header .nl{display:flex;align-items:center;gap:8px;min-height:44px;color:#fff;text-decoration:none;font-size:22px;font-weight:700;letter-spacing:-.04em;padding-right:14px;border-right:1px solid #ffffff40}.nl svg{width:36px;height:36px}header .nl:hover{text-decoration:underline;text-underline-offset:4px}
+.gift a{color:var(--blue);font-weight:500}
+header button{background:transparent;border-color:#ffffff90;color:#fff}header button:hover{background:#fff;color:#14161a}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+#work{position:sticky;top:0;display:flex;flex-direction:column;height:100vh;height:100dvh;border-right:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.bar button,.bar select{font-size:15px;padding:0 11px}
+.bar .sp{flex:1}
+#stage{position:relative;flex:1;background:#fff;overflow:hidden}
+#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;font-family:"Golos Text",Arial,sans-serif}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;font-family:"Golos Text",Arial,sans-serif}
+#stage.sketch #svg{opacity:.22}
+#pen{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:end;background:#fff;color:#14161a;border-bottom:1px solid var(--line);padding:8px 12px}#pen[hidden]{display:none}
+#pen label{display:block;font-size:13px;line-height:1.2;color:#5a5f69}#pen input,#pen select{display:block;width:84px;min-height:40px;padding:2px 8px;margin-top:3px;background:#fff;color:#14161a;border-color:#c9ccd2;font-variant-numeric:tabular-nums}#pen select{width:auto}#pen input.on{border-color:#0a5cff;box-shadow:inset 0 0 0 1px #0a5cff;font-weight:700}
+#pen button{min-height:40px;padding:0 10px;font-size:15px;background:#fff;color:#14161a;border-color:#c9ccd2}#pen .g{display:flex;gap:4px}#pen .g button{width:42px;padding:0;display:grid;place-items:center}#pen button[aria-pressed=true]{background:#14161a;color:#fff}#pen svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+#cuts{position:absolute;inset:0;background:#fff;overflow:auto;padding:12px;z-index:2}#cuts[hidden]{display:none}#cuts .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}#cuts input{width:17em;max-width:100%}#cuts details{flex:1 1 100%;font-size:14px}#cuts summary{cursor:pointer}#cuts details p{margin:4px 0 0}
+#help{position:absolute;inset:0;background:#fff;color:#14161a;overflow:auto;padding:18px 22px 28px;z-index:3}#help[hidden]{display:none}#help>*{max-width:760px}#help .row{position:sticky;top:-18px;background:#fff;padding:6px 0;margin-top:-6px}#help h2{margin:22px 0 8px;font-size:20px}#help ol{padding-left:26px;margin:0}#help ol li{margin:0 0 12px}#help ol li::marker{font-weight:700}#help li b{display:block}#help table{margin:6px 0 14px}#help h3{font-size:16px;margin:16px 0 0}
+#cmp{position:absolute;inset:0;background:#fff;color:#14161a;overflow:auto;padding:16px 18px;z-index:2}#cmp[hidden]{display:none}#cmp h2{font-size:20px;margin:0 0 4px}#cmp .mut{color:#5d626c}#cmp .top{display:flex;gap:10px 16px;align-items:end;flex-wrap:wrap;margin:10px 0}#cmp select{width:auto;background:#fff;color:#14161a;border-color:#c9ccd2}#cmp button{background:#fff;color:#14161a;border-color:#c9ccd2}#cmp table{min-width:760px;font-size:15px}#cmp th,#cmp td{border-color:#dfe1e6;padding:9px 12px 9px 0;vertical-align:middle}#cmp th{color:#5d626c}#cmp td:first-child b{display:block}#cmp td:first-child span{font-size:14px;color:#5d626c}#cmp tr.now td{background:#eef3fb}#cmp tr.now td:first-child,#cmp tr th:first-child,#cmp td:first-child{padding-left:10px}#cmp .sum{font-weight:700;white-space:nowrap}#cmp .bad{color:#c40025}
+.pr{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}#side .pr button{font-size:15px;padding:0 11px}
+#cut-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:10px}#cut-list svg{display:block;width:100%;aspect-ratio:97/61;border:1px solid #e3e4e8}
+#hint{position:absolute;left:12px;bottom:10px;max-width:calc(100% - 222px);background:#14161ae6;color:#fff;padding:7px 11px;border-radius:4px;font-size:14px;pointer-events:none}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}#zoom button{background:#fff;color:#14161a;border-color:#c9ccd2;min-width:44px;padding:0}
+#busy{position:absolute;right:10px;top:10px;background:#14161a;color:#fff;padding:6px 11px;border-radius:4px;font-size:14px}
+#side section{padding:16px 18px;border-bottom:1px solid var(--line)}
+#side p{margin:0 0 8px}.mut{color:var(--mut);font-size:14px}
+.f{display:grid;grid-template-columns:1fr 112px;gap:6px 10px;align-items:center;margin:0 0 6px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:4px;min-height:44px;padding:4px 10px;width:100%}
+input[type=checkbox],input[type=radio]{width:20px;min-height:20px;height:20px;accent-color:#0a5cff;margin:0;flex:none}
+.c{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+textarea{font:14px/1.5 ui-monospace,Consolas,monospace;min-height:130px}
+.verdict{font-size:19px;font-weight:700;margin:0 0 6px}.good{color:var(--ok)}.bad{color:var(--red)}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}li button{min-height:32px;padding:0 9px;font-size:14px;margin-left:6px}
+.var{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px;height:auto}.var b{display:block}.var span{font-size:14px;opacity:.85}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:10px 0}.big b{display:block;font-size:26px;line-height:1.1;font-weight:800}.big span{font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px 7px 0;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500}
+#drop{outline:4px dashed #0a5cff;outline-offset:-12px}
+.marks{display:none}.near .marks{display:inline}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}#work{position:static;height:78vh;border-right:0}#hint{max-width:calc(100% - 222px)}}
+@media(max-width:600px){header .nl{border-right:0;padding-right:0}#work{height:88vh}.bar{flex-wrap:nowrap;overflow-x:auto}.bar>*{flex:none}.bar .sp{display:none}#pen{padding:6px;gap:5px 6px}#pen input{width:74px}#pen .x{display:none}#stage.draw #hint{display:none}}
+</style></head><body>
+<header><a class="nl" href="https://nordlab.net/ru/" target="_blank" rel="noopener" aria-label="Сайт NordLab"><svg viewBox="0 0 42 42" aria-hidden="true"><g stroke="#5cc8f2" stroke-linejoin="round" stroke-width="1.65" fill="none"><path fill="#ffffff1f" d="M2 9 18 2 32 8 16 15Z"/><path d="M2 9C19 14 2 30 19 39L39 30C23 20 41 13 32 8M16 15C24 19 8 33 19 39M9 12C21 18 4 29 24 36M25 11C34 18 15 26 32 33M9 19L19 24 34 17M10 26 17 31 33 24M10 6l14 6"/></g></svg>NordLab</a><h1>Раскладка уклонов кровли<span>Бесплатный калькулятор клиновидной изоляции</span></h1>
+<button id="b-open">Открыть файл</button><button id="b-pdf" disabled>PDF</button><button id="b-dxf" disabled>DXF</button><button id="b-xlsx" disabled>Ведомость XLSX</button><button id="b-json">Сохранить проект</button><button id="b-help" aria-pressed="false">Инструкция</button>
+<input id="file" type="file" accept=".dxf,.json" hidden></header>
+<main>
+<div id="work">
+ <div class="bar" id="tools" role="toolbar" aria-label="Инструменты"></div>
+ <div id="pen" role="group" aria-label="Размеры построения" hidden></div>
+ <div id="stage"><svg id="svg" role="img" aria-label="План кровли"></svg><svg id="ov" aria-hidden="true"></svg><div id="help" hidden></div><div id="cuts" hidden><div class="top"><input id="cut-q" type="search" placeholder="Деталь, например A-7" aria-label="Найти деталь или карту"><span id="cut-n" class="mut" aria-live="polite"></span><details><summary>Как читать карту</summary><p class="mut" id="cut-note"></p></details></div><div id="cut-list"></div></div><div id="cmp" hidden></div><div id="busy" hidden>Считаю…</div><div id="hint" aria-live="polite"></div>
+ <div id="zoom"><button id="z-in" aria-label="Приблизить">+</button><button id="z-out" aria-label="Отдалить">−</button><button id="z-fit" style="padding:0 10px">Весь план</button></div></div>
+ <div class="bar" id="views" aria-label="Чертежи"></div>
+</div>
+<div id="side">
+ <section><h2>Производитель и цены</h2><label for="p-series" class="mut">Серия плит</label><select id="p-series"></select><p class="mut" id="series-note" style="margin:6px 0 0"></p>
+  <div class="pr"><button id="b-cmp" aria-pressed="false">Сравнить все серии</button><button id="b-tpl">Шаблон цен</button><button id="b-price">Загрузить цены</button><button id="b-noprice" hidden>Убрать цены</button></div><input id="price-file" type="file" accept=".xlsx,.csv" hidden>
+  <div id="price-note" class="mut" aria-live="polite" style="margin-top:8px"></div></section>
+ <section id="result" aria-live="polite"></section>
+ <section><h2>Где нельзя ставить воронки</h2>
+  <label class="c"><input type="checkbox" id="ban-inner">Запретить внутри всей кровли</label>
+  <p class="mut">Отдельные места закрывайте кнопкой «Зона запрета». Вода через них течь может.</p>
+  <label for="ban-facade">Выпуски через фасад</label>
+  <select id="ban-facade"><option value="none">Запрещены по всему периметру</option><option value="edges">Разрешены на выбранных сторонах</option><option value="all">Разрешены на любой стороне</option></select>
+  <p class="mut" id="edges-note" style="margin-top:6px"></p></section>
+ <section><h2>Воронки</h2><div id="drains"></div>
+  <label class="c"><input type="checkbox" id="allow-add">Добавлять воронки к моим</label></section>
+ <section><h2>Дождь и пропускная способность</h2>
+  <label for="p-city">Город</label><select id="p-city"></select>
+  <label for="p-q20src">Откуда брать дождь</label><select id="p-q20src"><option value="max">Большее из двух, с запасом</option><option value="map">Карта СП 32.13330.2018</option><option value="book">Справочник Курганова</option></select>
+  <p class="mut" id="city-note"></p>
+  <div class="f"><label for="p-q20">Дождь q20, л/с с 1 га</label><input id="p-q20" type="number" min="1" step="0.1"></div>
+  
+  <label for="p-region">Район</label><select id="p-region"><option value="0">Побережье Белого и Баренцева морей, n = 0,4</option><option value="1">Север Европейской части и Западной Сибири, n = 0,62</option><option value="2">Равнины запада и центра Европейской части, n = 0,71</option><option value="3">Возвышенности Европейской части, западный склон Урала, n = 0,71</option><option value="4">Низовье Волги и Дона, Южный Крым, n = 0,67</option><option value="5">Нижнее Поволжье, n = 0,65</option><option value="6">Наветренные склоны возвышенностей, Северное Предкавказье, n = 0,7</option><option value="7">Ставропольская возвышенность, северный склон Большого Кавказа, n = 0,63</option><option value="8">Юг Западной Сибири, n = 0,72</option><option value="9">Алтай, n = 0,61</option><option value="10">Северный склон Западных Саян, n = 0,49</option><option value="11">Средняя Сибирь, n = 0,69</option><option value="12">Хребет Хамар-Дабан, n = 0,48</option><option value="13">Восточная Сибирь, n = 0,6</option><option value="14">Шилка, Аргунь, Средний Амур, n = 0,65</option><option value="15">Охотское море и Колыма, север Нижнего Амура, n = 0,36</option><option value="16">Побережье Охотского моря, центр и запад Камчатки, n = 0,36</option><option value="17">Восток Камчатки южнее 56° с. ш., n = 0,28</option><option value="18">Побережье Татарского пролива, n = 0,35</option><option value="19">Район озера Ханка, n = 0,65</option><option value="20">Японское море, Сахалин, Курилы, n = 0,45</option><option value="21">Дагестан, южный склон Большого Кавказа, n = 0,57</option><option value="22">Черноморское побережье, западный склон Большого Кавказа, n = 0,62</option><option value="own">Своё значение n</option></select>
+  <div class="f" style="margin-top:6px"><label for="p-rainN">Показатель n</label><input id="p-rainN" type="number" min="0.1" max="1" step="0.01"></div>
+  <label for="p-funnel">Внутренняя воронка</label><select id="p-funnel"><option value="8">ТЕХНОНИКОЛЬ ВБ 110, 8 л/с</option><option value="12">ТЕХНОНИКОЛЬ ЭКО 160, 12 л/с</option><option value="own">Другая, по паспорту</option></select>
+  <div class="f" style="margin-top:6px"><label for="p-qInner">Пропускает воронка, л/с</label><input id="p-qInner" type="number" min="0.1" step="0.1">
+  <label for="p-qFacade">Пропускает выпуск в фасад, л/с</label><input id="p-qFacade" type="number" min="0.1" step="0.1">
+  <label for="p-wallArea">Стены выше кровли, м²</label><input id="p-wallArea" type="number" min="0" step="1"></div>
+  <p class="mut">Площадь двух смежных стен, с которых дождь стекает на кровлю. В расчёт идёт 30 %.</p>
+  <label for="p-emergency">Аварийный водосток</label><select id="p-emergency"><option value="none">Не решён</option><option value="parapet">Переливы в парапетах</option><option value="drains">Отдельные аварийные воронки</option></select>
+  <details><summary>Откуда числа</summary><ul class="mut"><li>Расход Q = F · q5 / 10 000, q5 = 4<sup>n</sup> · q20, доля стен: СП 30.13330.2020, п. 21.10 и 21.11.</li><li>Не меньше двух воронок, между ними от 1 до 48 м: там же, п. 21.5. Над квартирами без чердака воронки ставить нельзя, страница это не проверяет.</li><li>Показатели n: СП 32.13330.2018, таблица 8. Район для города определён по карте дождевых районов, на границе районов проверьте его.</li><li>Дождь по карте: СП 32.13330.2018, рисунок А.1. Карта мелкая, значения сняты между линиями и округлены до 5 л/с.</li><li>Дождь по справочнику: А. М. Курганов, 1984, таблица 6, дождь раз в год. Это измерения метеостанций. На этот справочник ссылается карта дождей ТЕХНОНИКОЛЬ.</li><li>8 л/с: технический лист ТЕХНОНИКОЛЬ 7.17 от 06.2024. 12 л/с: карточка воронки ЭКО 160×700. Выпуск в фасад 8 л/с: технический лист 7.395 от 09.2022.</li><li>Допущение: в паспортах не сказано, при какой глубине воды измерен расход.</li><li>Стояки не считаются. По таблице 21.1 СП 30 стояк 100 мм принимает до 20 л/с, 150 мм до 50 л/с.</li></ul></details></section>
+ <section><h2>Настройки</h2>
+  <div class="f"><label for="p-gap">Зазор между клиньями, 0–5 мм</label><input id="p-gap" type="number" min="0" max="5" step="0.5">
+  <label for="p-maxThickness">Наибольшая толщина, мм</label><input id="p-maxThickness" type="number" min="35" step="5">
+  <label for="p-minDrains">Воронок не меньше</label><input id="p-minDrains" type="number" min="1" max="24">
+  <label for="p-count">Точное число воронок</label><input id="p-count" type="number" min="0" max="24" placeholder="авто">
+  <label for="p-wallOffset">Отступ воронки от края, м</label><input id="p-wallOffset" type="number" min="0" step="0.1">
+  <label for="p-valleyMin">Наименьший уклон ендовы, %</label><input id="p-valleyMin" type="number" min="0" step="0.1">
+  <label for="p-baseLevel">Отметка основания, м</label><input id="p-baseLevel" type="number" step="0.01"></div>
+  <label for="p-scheme">Схема</label><select id="p-scheme"><option value="auto">Подобрать</option><option value="envelope">Конверты к воронкам</option><option value="diamond">Ендовы с ромбами</option></select>
+  <div class="f" style="margin-top:6px"><label for="p-diamondRatio">Ромб 1 к</label><input id="p-diamondRatio" type="number" min="1.5" max="6" step="0.1"><label for="p-angle">Поворот рядов, градусы</label><input id="p-angle" type="number" step="1" placeholder="авто"></div>
+  <p class="mut">Зазор 5 мм, предел толщины, отступ 0,6 м и предел уклона приняты как рабочие допущения. Две воронки требует СП 30.13330.2020. Замените их данными проекта.</p></section>
+ <section><details><summary>Координаты контура</summary><p class="mut">По точке в строке: X и Y в метрах.</p><label for="coords" class="mut">Контур кровли</label><textarea id="coords" spellcheck="false"></textarea><div class="row" style="margin-top:6px"><button id="coords-ok">Применить</button></div><p id="coords-err" class="bad"></p></details>
+  <label for="name" class="mut">Название для чертежа</label><input id="name" maxlength="70"></section>
+ <section class="gift"><h2>Подарок от NordLab</h2><p>Калькулятор бесплатный для всех, с открытым кодом под лицензией MIT. С Новым годом и Рождеством!</p>
+  <ul><li><a href="https://nordlab.net/ru/" target="_blank" rel="noopener">nordlab.net</a>: автоматизация BIM в Archicad</li><li><a href="https://github.com/nordlabnet/razuklonka" target="_blank" rel="noopener">Код и описание на GitHub</a></li><li><a href="https://github.com/nordlabnet/razuklonka/issues" target="_blank" rel="noopener">Сообщить об ошибке или предложить серию</a></li></ul></section>
+ <section class="mut"><p>Размеры плит взяты из каталогов производителей и сверены 28.12.2026. NordLab не связан с этими производителями, названия серий принадлежат их владельцам. Перед заказом проверьте размеры и наличие у поставщика.</p><p>Результат предварительный, перед работами его должен проверить инженер. Стояки и аварийный водосток не рассчитываются. Крепление и запас на бой не учтены.</p></section>
+</div></main>
+<!--LIBS-->
+<script>
+{
+const $ = i => document.getElementById(i), U = RZCore.util, D = RZDraw, SER = RZSeries, PR = RZPrices, PEN = RZPen, nf = D.nf, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SHAPES = {
+  'Г-образная': { contour: [[0,0],[24,0],[24,10],[12,10],[12,22],[0,22]], holes: [[[4,4],[6,4],[6,6],[4,6]]], zones: [[[14,2],[20,2],[20,8],[14,8]]] },
+  'Прямоугольник': { contour: [[0,0],[20,0],[20,12],[0,12]] },
+  'П-образная': { contour: [[0,0],[30,0],[30,18],[21,18],[21,8],[9,8],[9,18],[0,18]] },
+  'Т-образная': { contour: [[8,0],[18,0],[18,12],[26,12],[26,22],[0,22],[0,12],[8,12]] },
+  'Неправильная': { contour: [[0,0],[18,-3],[26,5],[20,11],[24,19],[11,16],[6,22],[-3,12],[3,8]], holes: [[[10,6],[12,5],[13,8],[11,9]]] },
+  'С дугой': { contour: [[0,0],[22,0],[22,8], ...Array.from({ length: 11 }, (_, i) => [11 + 11 * Math.cos((i + 1) / 12 * Math.PI), 8 + 9 * Math.sin((i + 1) / 12 * Math.PI)].map(x => +x.toFixed(3))), [0,8]] }
+};
+const mk = o => ({ name: o.name || 'Кровля', contour: o.contour || [], holes: o.holes || [], zones: o.zones || [], drains: o.drains || [], inner: !!o.inner, facade: o.facade || 'none', edges: o.edges || [], add: !!o.add, params: { ...RZCore.DEFAULTS, count: '', ...(o.params || {}), ...(o.params && o.params.series && !SER.of(o.params.series) ? { series: RZCore.DEFAULTS.series } : {}) } });
+const KEY = 'rz-project-1';
+let st, res = null, k = 0, view = 'slopes', tool = 'select', draft = null, sel = null, drag = null, waterPath = null, undo = [], redo = [], vb = null, stale = false, sheetsCache = null;
+try { st = mk(JSON.parse(localStorage.getItem(KEY)) || SHAPES['Г-образная']); } catch { st = mk(SHAPES['Г-образная']); }
+const copy = o => JSON.parse(JSON.stringify(o)), store = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const push = () => { undo.push(copy(st)); if (undo.length > 80) undo.shift(); redo = []; };
+
+// ---- расчёт в отдельном потоке ----
+const src = ['lib-clipper', 'src-series', 'src-verify', 'src-core'].map(i => $(i).textContent).join('\n;\n') + '\n;\n' + $('src-worker').textContent;
+const wurl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+let wish = null; // схема, которую надо показать после выбора серии в сравнении
+let wk = null, job = 0, timer = 0, running = false;
+function spawn() { if (wk) wk.terminate(); wk = new Worker(wurl); running = false;
+  wk.onmessage = e => { const m = e.data; if (m.type === 'path') { waterPath = m; render(); return; } if (m.id !== job) return; running = false; $('busy').hidden = true; stale = false; sheetsCache = null;
+    if (m.type === 'fail') { res = { errors: ['Расчёт прервался: ' + m.text], variants: [], conflicts: [], notes: [], status: { search: 'error' } }; } else res = m.res; k = 0; if (wish) { const i = res.variants.findIndex(v => v.scheme === wish); if (i > 0) k = i; wish = null; } render(); panel(); };
+  wk.onerror = e => { running = false; $('busy').hidden = true; res = { errors: ['Расчёт прервался: ' + e.message], variants: [], conflicts: [], notes: [], status: {} }; panel(); }; }
+const input = () => ({ contour: st.contour, holes: st.holes, drains: st.drains, mode: st.drains.length ? (st.add ? 'mixed' : 'fixed') : 'auto', count: +st.params.count || 0, bans: { inner: st.inner, zones: st.zones, facade: st.facade, edges: st.edges }, params: Object.fromEntries(Object.entries(st.params).filter(([a]) => a !== 'count')) });
+function changed(quiet) { side = null; store(); stale = true; waterPath = null; if (!quiet) forms(); render(); panel(); clearTimeout(timer); timer = setTimeout(run, 350); }
+function run() { if (st.contour.length < 3) { if (wk) wk.terminate(); wk = null; running = false; job++; $('busy').hidden = true; res = null; sheetsCache = null; stale = false; panel(); return; } if (running || !wk) spawn(); running = true; job++; $('busy').hidden = false; wk.postMessage({ type: 'calc', id: job, input: input() }); }
+
+// ---- вид ----
+const svg = $('svg');
+function fit() { const all = (draft && draft.length > 1 && tool === 'contour' ? [draft] : [st.contour, ...st.zones, draft || []]).filter(r => r.length), b = all.length ? U.bbox(all) : [0, 0, 20, 12], w = Math.max(b[2] - b[0], 2), h = Math.max(b[3] - b[1], 2), r = svg.getBoundingClientRect(), a = (r.width || 800) / (r.height || 600); let W = w * 1.18 + 2, H = h * 1.3 + 2; if (W / H < a) W = H * a; else H = W / a; vb = [(b[0] + b[2]) / 2 - W / 2, -(b[1] + b[3]) / 2 - H / 2, W, H]; render(); }
+const px = () => vb[2] / (svg.clientWidth || 800);
+const K = () => { const b = U.bbox([st.contour]); return Math.max(.18, Math.max(b[2] - b[0], (b[3] - b[1]) * 1.4) / 75); };
+function zoom(f, c) { c = c || [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2]; if (vb[2] * f > 2000 || vb[2] * f < .5) return; vb = [c[0] - (c[0] - vb[0]) * f, c[1] - (c[1] - vb[1]) * f, vb[2] * f, vb[3] * f]; render(); }
+const P = r => 'M' + r.map(p => p[0] + ' ' + -p[1]).join('L') + 'Z';
+const variant = () => res && !stale && res.variants[k];
+const plans = v => sheetsCache || (sheetsCache = D.sheets(res, v, K()).map(s => ({ ...s, svg: D.toSVG(s.prims, K() / 2.5) })));
+// карты раскроя: список с поиском по номеру детали
+let cutsOf = null, cutsQ = null;
+function cuts() {
+  const v = variant(), t = $('cut-q').value.trim().toUpperCase().replace(/^А/, 'A').replace(/^В/, 'B').replace(/^К/, 'K').replace(/^С/, 'C').replace(/\s+/g, ''); if (cutsOf === v && cutsQ === t) return; cutsOf = v; cutsQ = t;
+  const L = v.cards.filter(c => !t || String(c.no) === t || c.mark === t || c.parts.some(p => p.name === t)), q = D.CELL.scale / 1000;
+  $('cut-n').textContent = t ? `Найдено карт: ${L.length} из ${v.cards.length}` : `Карт: ${v.cards.length}, плит под рез: ${v.cards.reduce((s, c) => s + c.count, 0)}`; $('cut-note').textContent = D.cutNote(v);
+  $('cut-list').innerHTML = L.map(c => `<svg viewBox="0 0 ${D.CELL.w * q} ${D.CELL.h * q}" role="img" aria-label="Карта ${c.no}, плита ${c.mark}">${D.toSVG(D.cardPrims(SER.of(v.cat), c, 0, 0, q), q)}</svg>`).join('');
+}
+$('cut-q').addEventListener('input', () => cuts());
+function pick(p) { // щелчок по плите на плане
+  const v = variant(), m = view.match(/^D-(\w+)-(\d+)$/); if (!v || view === 'slopes' || view === 'cuts' || view === 'help' || view === 'cmp') return;
+  const f = v.pieces.filter(q => (m ? q.flat && q.kind === m[1] && q.layer === +m[2] : !q.flat) && U.inPoly(p, q.poly)).pop(); if (!f) return;
+  if (f.full) hint(`Целая плита ${f.mark}, резать не нужно`); else { $('cut-q').value = f.name; hint(`Деталь ${f.name}, карта раскроя ${f.card}. Кнопка «Раскрой» покажет, как её вырезать.`); }
+}
+// инструкция: работа на странице и порядок работ по выбранному варианту
+const STEPS = [
+  ['Нарисуйте кровлю', 'Нажмите «Контур» и щёлкайте углы по порядку. У курсора видны длина и угол, линия сама притягивается к ровным углам, перпендикуляру и уже поставленным точкам. Точный размер наберите цифрами: первое поле длина, Tab переходит к углу, Enter ставит точку. Значки слева включают дугу и прямоугольники. Замкните на первой точке. Другие способы: «Готовая форма», «Открыть файл» с чертежом DXF или список точек в «Координаты контура» внизу справа.'],
+  ['Поправьте размеры', 'В режиме «Выбор» щёлкните сторону и впишите новую длину. Точки можно тянуть, рядом видны длины и углы. Двойной щелчок по стороне добавляет точку.'],
+  ['Обведите шахты и фонари', 'Кнопка «Отверстие», построение такое же.'],
+  ['Отметьте, где нельзя ставить воронки', 'Кнопкой «Зона запрета» обведите отдельные места. Запрет внутри всей кровли и разрешение на выпуски через фасад задаются справа, в «Где нельзя ставить воронки».'],
+  ['Поставьте воронки, если они уже известны', 'Кнопка «Воронка», для выпуска через стену «Выпуск в фасад». Программа их не сдвинет. Если не ставить, она подберёт места сама. Понравившуюся можно закрепить.'],
+  ['Выберите производителя', 'Справа вверху, в «Производитель и цены». Размеры плит, уклон, раскладка и раскрой пересчитаются под выбранную серию.'],
+  ['Выберите город и воронку', 'Справа, в «Дождь и пропускная способность». Если над кровлей есть стены, впишите их площадь.'],
+  ['Проверьте настройки', 'Зазор между клиньями от 0 до 5 мм, наибольшая толщина, отступ воронки от края. После каждого изменения страница считает заново сама.'],
+  ['Посмотрите результат', 'Нужна зелёная надпись «Проверка пройдена». Если надпись красная, под ней написано, что не так. Если вариантов несколько, выберите подходящий: чертежи и ведомость сменятся вместе с ним.'],
+  ['Сравните цены', 'Нажмите «Шаблон цен», впишите цены в Excel и загрузите файл обратно. Затем «Сравнить все серии»: страница разложит эту же кровлю с теми же воронками плитами каждой серии и покажет стоимость. Цены остаются в вашем браузере.'],
+  ['Просмотрите чертежи', 'Кнопки под планом: «Клинья», «Уклоны и отметки», слои плоских плит и «Раскрой». Щёлкните подрезанную деталь на плане, и страница назовёт её карту раскроя. Кнопка «Путь воды» покажет, куда стечёт вода из любой точки.'],
+  ['Если что-то пошло не так', '«Отменить» возвращает на шаг назад. «Очистить» убирает воронки, запреты, сбрасывает настройки или стирает всё, чтобы начать с нуля. Очистку тоже можно отменить.'],
+  ['Выгрузите файлы', 'PDF для печати, DXF для чертёжной программы, XLSX с ведомостью и раскроем. «Сохранить проект» даёт файл, который потом открывается кнопкой «Открыть файл».']];
+let back = 'slopes', helpOf;
+function help() {
+  const v = variant() || null; if (helpOf === v) return; helpOf = v; const li = L => '<ol>' + L.map(([h, t]) => `<li><b>${esc(h)}</b>${esc(t)}</li>`).join('') + '</ol>';
+  const tab = (n, rows) => rows.length ? `<h3>${n}</h3><div class="scroll"><table><thead><tr>${D.ROW_HEAD.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '', G = v && D.works(res, v);
+  $('help').innerHTML = `<div class="row"><button data-h="page">На странице</button><button data-h="roof">На кровле</button><button data-h="close">Закрыть</button></div><h2 id="h-page">Как работать на странице</h2>${li(STEPS)}<h2 id="h-roof">Как резать и укладывать</h2>` + (G ? `${v.ok ? '' : '<p class="bad">Раскладка не прошла проверку, работать по ней нельзя.</p>'}<p class="mut">Числа ниже относятся к выбранному варианту: ${esc(v.name)}, воронок ${v.drains.length}. Этот же лист есть в PDF.</p>${li(G.steps)}${tab('Основной уклон, ряды снизу вверх', G.main)}${tab('Ромбы, ряды от края к центру', G.dia)}<p class="mut">${esc(G.note)}</p>` : '<p>Шаги появятся после расчёта.</p>');
+}
+const showHelp = on => { if (on) { if (view !== 'help' && view !== 'cmp') back = view; view = 'help'; } else view = back; bars(); render(); };
+$('b-help').onclick = () => { showHelp(view !== 'help'); if (view === 'help') { $('help').scrollTop = 0; $('stage').scrollIntoView({ block: 'nearest' }); } };
+$('help').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.h === 'close') { showHelp(false); $('b-help').focus(); } else $('help').scrollTop = $('h-' + b.dataset.h).offsetTop - 64; });
+function render() {
+  $('help').hidden = view !== 'help'; $('b-help').setAttribute('aria-pressed', view === 'help'); if (view === 'help') help();
+  if (!vb) return fit(); svg.setAttribute('viewBox', vb.join(' ')); const u = px(), v = variant(), o = [];
+  svg.classList.toggle('near', .15 / u > 5);
+  $('cmp').hidden = view !== 'cmp'; $('b-cmp').setAttribute('aria-pressed', view === 'cmp'); if (view === 'cmp') cmpView();
+  $('cuts').hidden = !(v && view === 'cuts'); if (v && view === 'cuts') cuts();
+  if (v) { const S = plans(v), s = S.find(s => s.id === view) || S[0]; o.push(s.svg); }
+  else if (st.contour.length) o.push(`<path d="${P(st.contour)}${st.holes.map(P).join('')}" fill="#f3f3f1" fill-rule="evenodd" stroke="#14161a" stroke-width="${2.5 * u}"/>`);
+  const ed = [];
+  st.zones.forEach((z, i) => { const b = U.bbox([z]); ed.push(`<path data-o="zone:${i}" d="${P(z)}" fill="url(#hz)" stroke="#e4002b" stroke-width="${(sel === 'zone:' + i ? 3 : 1.5) * u}"/><text x="${b[0] + 5 * u}" y="${-b[3] + 17 * u}" font-size="${14 * u}" font-weight="700" fill="#e4002b" paint-order="stroke" stroke="#fff" stroke-width="${4 * u}">З${i + 1}</text>`); });
+  if (tool === 'sides' || st.facade !== 'none') st.contour.forEach((a, i) => { const b = st.contour[(i + 1) % st.contour.length], on = st.facade === 'all' || (st.facade === 'edges' && st.edges.includes(i)); if (on || tool === 'sides') ed.push(`<path data-o="side:${i}" d="M${a[0]} ${-a[1]}L${b[0]} ${-b[1]}" stroke="${on ? '#0a5cff' : '#9aa0aa'}" stroke-width="${7 * u}" opacity=".45" ${tool === 'sides' ? 'style="cursor:pointer"' : ''}/>`); });
+  if (tool === 'select') { st.holes.forEach((h, i) => ed.push(`<path data-o="hole:${i}" d="${P(h)}" fill="#fff" fill-opacity=".01" stroke="${sel === 'hole:' + i ? '#e4002b' : 'none'}" stroke-width="${3 * u}"/>`));
+    [['contour', 0, st.contour], ...st.holes.map((h, i) => ['hole', i, h]), ...st.zones.map((h, i) => ['zone', i, h])].forEach(([t, i, r]) => r.forEach((p, j) => ed.push(`<rect data-v="${t}:${i}:${j}" x="${p[0] - 4.5 * u}" y="${-p[1] - 4.5 * u}" width="${9 * u}" height="${9 * u}" fill="#fff" stroke="#14161a" stroke-width="${1.5 * u}" style="cursor:move"/>`))); }
+  const conf = new Set((res && !stale ? res.conflicts : []).map(c => c.drain));
+  st.drains.forEach((d, i) => { const bad = conf.has(d.id), r = (sel === 'drain:' + i ? 11 : 8) * u; ed.push(`<g data-o="drain:${i}" style="cursor:move"><circle cx="${d.p[0]}" cy="${-d.p[1]}" r="${16 * u}" fill="${bad ? '#e4002b' : '#0a5cff'}" fill-opacity="${bad ? .25 : .01}" stroke="${bad ? '#e4002b' : 'none'}" stroke-width="${2.5 * u}"/>${d.kind === 'facade' ? `<rect x="${d.p[0] - r}" y="${-d.p[1] - r}" width="${2 * r}" height="${2 * r}" fill="#0a5cff" stroke="#fff" stroke-width="${2 * u}"/>` : `<circle cx="${d.p[0]}" cy="${-d.p[1]}" r="${r}" fill="${bad ? '#e4002b' : '#0a5cff'}" stroke="#fff" stroke-width="${2 * u}"/>`}${v ? '' : `<text x="${d.p[0] + 12 * u}" y="${-d.p[1] - 10 * u}" font-size="${14 * u}" font-weight="700" fill="#0a5cff">${esc(d.id)}</text>`}</g>`); });
+  if (v) v.check.issues.filter(i => i.p).forEach(i => ed.push(`<circle cx="${i.p[0]}" cy="${-i.p[1]}" r="${20 * u}" fill="none" stroke="#e4002b" stroke-width="${4 * u}"/>`));
+  if (waterPath && waterPath.path) ed.push(`<path d="M${waterPath.path.pts.map(p => p[0] + ' ' + -p[1]).join('L')}" fill="none" stroke="#fff" stroke-width="${7 * u}"/><path d="M${waterPath.path.pts.map(p => p[0] + ' ' + -p[1]).join('L')}" fill="none" stroke="#e4002b" stroke-width="${3.5 * u}"/>`);
+  sketch();
+  svg.innerHTML = `<defs><pattern id="hz" width="${9 * u}" height="${9 * u}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${9 * u}" height="${9 * u}" fill="#e4002b" fill-opacity=".05"/><path d="M0 0V${9 * u}" stroke="#e4002b" stroke-width="${2 * u}" opacity=".5"/></pattern></defs>` + o.join('') + ed.join('');
+  svg.style.cursor = tool === 'select' ? 'default' : 'crosshair'; hint();
+}
+const TOOLS = [['select', 'Выбор'], ['contour', 'Контур'], ['hole', 'Отверстие'], ['zone', 'Зона запрета'], ['drain', 'Воронка'], ['outlet', 'Выпуск в фасад'], ['sides', 'Стороны фасада'], ['water', 'Путь воды']];
+const HINT = { select: 'Тяните точки и воронки. Щелчок по стороне меняет её длину, двойной добавляет точку.', contour: 'Щёлкайте углы. Цифры задают длину, Tab переходит к углу, Enter ставит точку. Shift держит 45° и 90°.', hole: 'Обведите шахту или фонарь.', zone: 'Обведите место, где воронки ставить нельзя.', drain: 'Щёлкните место воронки.', outlet: 'Щёлкните сторону кровли.', sides: 'Щёлкайте стороны, где выпуски разрешены.', water: 'Щёлкните точку, откуда потечёт вода.' };
+let note = ''; // сообщение об очистке держится до следующего действия
+function hint(t) { $('hint').textContent = t || note || (tool === 'water' && waterPath ? (waterPath.path && waterPath.path.drain ? `Вода дойдёт до ${waterPath.path.drain}, перепад ${Math.round(waterPath.path.pts[0][2] - waterPath.path.pts[waterPath.path.pts.length - 1][2])} мм` : 'Из этой точки вода до воронки не дошла') : HINT[tool]); }
+function bars() {
+  $('tools').innerHTML = TOOLS.map(([a, t]) => `<button data-t="${a}" aria-pressed="${tool === a}">${t}</button>`).join('') + `<span class="sp"></span><button id="t-undo" ${undo.length ? '' : 'disabled'}>Отменить</button><button id="t-redo" ${redo.length ? '' : 'disabled'}>Вернуть</button><button id="t-del" ${sel ? '' : 'disabled'}>Удалить</button><select id="t-clear" aria-label="Очистить" style="width:8.2em"><option value="">Очистить</option><option value="drains">Только воронки</option><option value="bans">Воронки и запреты</option><option value="params">Настройки, вернуть исходные</option><option value="all">Всё, начать с нуля</option></select><select id="t-shape" aria-label="Готовая форма" style="width:auto"><option value="">Готовая форма</option>${Object.keys(SHAPES).map(s => `<option>${s}</option>`).join('')}</select>`;
+  const v = variant(); $('views').innerHTML = v ? plans(v).map(s => `<button data-w="${s.id}" aria-pressed="${view === s.id}">${s.id === 'wedges' ? 'Клинья' : s.id === 'slopes' ? 'Уклоны и отметки' : s.mark + ' ' + (s.id.includes('counter') ? 'ромбы ' : '') + 'слой ' + s.id.split('-')[2]}</button>`).join('') + `<button data-w="cuts" aria-pressed="${view === 'cuts'}">Раскрой</button>` : '<span class="mut">Чертежи появятся после расчёта</span>';
+}
+function setTool(t) { tool = t; note = ''; if (view === 'cuts' || view === 'help' || view === 'cmp') view = 'wedges'; draft = t === 'contour' || t === 'hole' || t === 'zone' ? [] : null; pen.end = null; pen.lock = {}; pen.marks = []; side = null; if (draft && !vb) fit(); sel = null; waterPath = null; if (t === 'sides' && st.facade !== 'edges') { push(); st.facade = 'edges'; changed(); } bars(); render(); }
+
+// ---- мышь и касания ----
+const at = e => { const r = svg.getBoundingClientRect(); return [vb[0] + (e.clientX - r.left) / r.width * vb[2], -(vb[1] + (e.clientY - r.top) / r.height * vb[3])]; };
+const R1 = x => Math.round(x * 10) / 10;
+function finish(d = draft) { const r = U.clean(d); if (r.length < 3) return hint('Нужно не меньше трёх точек'); if (U.selfIntersects(r)) return hint('Линия пересекает сама себя. Кнопка «Точка назад» или Backspace убирает последнюю.');
+  push(); if (tool === 'contour') { st.contour = r; st.holes = []; st.zones = []; st.drains = []; st.edges = []; } else st[tool === 'hole' ? 'holes' : 'zones'].push(r); const c = tool === 'contour'; setTool('select'); changed(); if (c) fit(); }
+// ---- построение: линия, дуга, прямоугольники; числа и привязки ----
+const ICON = { line: '<path d="M3 19L10 7L19 14"/><circle cx="3" cy="19" r="1.6"/><circle cx="10" cy="7" r="1.6"/><circle cx="19" cy="14" r="1.6"/>', arc: '<path d="M3 18A8.5 8.5 0 0 1 19 18"/><circle cx="3" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/>', rect: '<path d="M3 5H19V17H3Z"/>', slant: '<path d="M2 12L12 3L20 11L10 20Z"/>' };
+const MODES = [['line', 'Ломаная'], ['arc', 'Дуга: конец, затем точка на дуге'], ['rect', 'Прямоугольник по двум углам'], ['slant', 'Наклонный прямоугольник: сторона, затем глубина']];
+const FIELD = { len: 'Длина, м', ang: 'Угол, °', rel: 'К стороне, °', dx: 'ΔX, м', dy: 'ΔY, м', x: 'X, м', y: 'Y, м', w: 'Ширина, м', h: 'Высота, м', dep: 'Глубина, м', r: 'Радиус, м', sag: 'Стрела, м', side: 'Длина стороны, м' };
+const pen = { mode: 'line', end: null, lock: {}, marks: [], raw: null, ortho: false, astep: 15, step: 0, key: '', now: null }; let side = null;
+const phase = () => side ? 'side' : !draft ? '' : !draft.length ? 'first' : pen.end ? 'bulge' : pen.mode === 'rect' ? 'rect' : pen.mode === 'slant' && draft.length > 1 ? 'depth' : draft.length > 1 ? 'next' : 'second';
+const FIELDS = { side: ['side'], first: ['x', 'y'], bulge: ['r', 'sag'], rect: ['w', 'h'], depth: ['dep'], next: ['len', 'ang', 'rel', 'dx', 'dy'], second: ['len', 'ang', 'dx', 'dy'] };
+const ringOf = s => s.kind === 'contour' ? st.contour : st.holes[s.n];
+const pstep = () => pen.step || (px() > .012 ? .1 : px() > .003 ? .05 : .01);
+// куда попадёт следующий щелчок
+function solve() {
+  const f = phase(); if (!f || f === 'side') return null; const L = pen.lock, tol = 9 * px(), step = pstep(), refs = { pts: tool === 'contour' ? [] : [st.contour, ...st.holes].flat(), dirs: tool === 'contour' ? [] : [...new Set(st.contour.map((a, i) => { const b = st.contour[(i + 1) % st.contour.length]; return +(PEN.angOf([b[0] - a[0], b[1] - a[1]]) % 180).toFixed(3); }))] };
+  const last = draft[draft.length - 1]; let c = pen.raw; if (!c) { if (!Object.keys(L).length) return null; c = last ? [last[0] + 1, last[1] + (f === 'second' || f === 'next' ? 0 : 1)] : [0, 0]; }
+  const o = { pts: draft, c, tol, step, astep: pen.astep, ortho: pen.ortho, refs };
+  if (f === 'bulge') { const n = draft.length, A = PEN.arc({ a: last, b: pen.end, c, tol, step, lock: { r: L.r, h: L.sag }, prev: n > 1 ? PEN.angOf([last[0] - draft[n - 2][0], last[1] - draft[n - 2][1]]) : null }); return { add: A.pts, vals: { r: A.r, sag: A.h }, A, why: A.why, guides: [], p: A.top }; }
+  if (f === 'rect') { const al = PEN.track({ pts: [], c, tol, step, refs: { pts: refs.pts } }), r = PEN.rect(last, { dx: al.p[0] - last[0], dy: al.p[1] - last[1] }, L); return { ring: r.pts, vals: { w: r.w, h: r.h }, guides: al.guides, p: r.pts[2] }; }
+  if (f === 'depth') { const r = PEN.slanted(draft[0], draft[1], c, { h: L.dep }, step); return { ring: r.pts, vals: { dep: r.h }, guides: [], p: r.pts[2] }; }
+  const t = PEN.track({ ...o, lock: L }); return { ...t, t, add: [t.p], vals: f === 'first' ? { x: t.p[0], y: t.p[1] } : { len: t.len, ang: t.ang, rel: t.rel, dx: t.dx, dy: t.dy } };
+}
+function place() { // поставить точку
+  const f = phase(), q = solve(); if (!q) return; pen.lock = {}; note = ''; if ($('pen').contains(document.activeElement)) document.activeElement.blur();
+  if (q.ring) { if (Math.abs(U.areaRing(q.ring)) < .01) return sketch(); return finish(q.ring); }
+  if (q.t && draft.length && q.t.len < .01) return sketch();
+  const home = q.t && draft.length > 1 && Math.hypot(q.p[0] - draft[0][0], q.p[1] - draft[0][1]) < 1e-3;
+  if (pen.mode === 'arc' && (f === 'second' || f === 'next')) { pen.end = q.p; pen.closing = home; return sketch(); }
+  if (q.close) return finish(); if (home) return sketch();
+  pen.marks.push(draft.length); draft.push(...q.add); const cl = f === 'bulge' && pen.closing; pen.end = null; pen.closing = false; if (cl) { draft.pop(); return finish(); } hint(); reveal(); sketch();
+}
+function reveal() { // точка ушла за край поля: отдалить вид, чтобы черновик был виден целиком
+  const m = 45 * px(), b = U.bbox([draft]); if (b[0] > vb[0] + m && b[2] < vb[0] + vb[2] - m && -b[3] > vb[1] + m && -b[1] < vb[1] + vb[3] - m) return;
+  const x0 = Math.min(vb[0], b[0] - m), x1 = Math.max(vb[0] + vb[2], b[2] + m), y0 = Math.min(vb[1], -b[3] - m), y1 = Math.max(vb[1] + vb[3], -b[1] + m), a = vb[2] / vb[3], W = Math.max(x1 - x0, (y1 - y0) * a) * 1.1, H = W / a; vb = [(x0 + x1 - W) / 2, (y0 + y1 - H) / 2, W, H]; pen.raw = null; render();
+}
+function back1() { note = ''; pen.lock = {}; if (pen.end) pen.end = null; else if (pen.marks.length) draft.length = pen.marks.pop(); hint(); sketch(); }
+function refit() { // поле изменило размер: масштаб прежний, при построении нижний край стоит на месте, чтобы точки не прыгали
+  if (!vb || !svg.clientHeight) return; const h = vb[2] * svg.clientHeight / svg.clientWidth; if (Math.abs(h - vb[3]) < 1e-9 * h) return; vb = [vb[0], vb[1] + (vb[3] - h) / (draft || side ? 1 : 2), vb[2], h]; render();
+}
+function penBar() { // панель чисел; поля пересоздаются только при смене шага построения
+  const f = view === 'cuts' || view === 'help' || view === 'cmp' ? '' : phase(), box = $('pen'), key = f && f + pen.mode + Math.min(draft ? draft.length : 0, 3) + (side ? side.kind + side.n + '_' + side.i : ''); box.hidden = !f; if (!f) { pen.key = ''; return; }
+  if (pen.key !== key) { pen.key = key; box.innerHTML = (side ? '' : `<div class="g">${MODES.map(([m, t]) => `<button data-m="${m}" title="${t}" aria-label="${t}" aria-pressed="${pen.mode === m}"><svg viewBox="0 0 22 23">${ICON[m]}</svg></button>`).join('')}</div>`) + FIELDS[f].map(n => `<label${n === 'dx' || n === 'dy' ? ' class="x"' : ''}>${FIELD[n]}<input data-f="${n}" inputmode="decimal" autocomplete="off"></label>`).join('')
+    + (side ? '<button data-a="ok">Применить</button><button data-a="cancel">Отмена</button>' : `${f === 'next' || f === 'second' ? `<label class="x">Шаг угла<select data-s="astep">${[[90, '90°'], [45, '45°'], [30, '30°'], [15, '15°'], [0, 'нет']].map(([v, t]) => `<option value="${v}" ${pen.astep === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}<label class="x">Шаг длины<select data-s="step">${[[0, 'авто'], [.5, '0,5 м'], [.1, '0,1 м'], [.05, '5 см'], [.01, '1 см'], [.001, '1 мм']].map(([v, t]) => `<option value="${v}" ${pen.step === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button data-a="ok">Поставить</button>${draft.length ? '<button data-a="back">Точка назад</button>' : ''}${draft.length > 2 && !pen.end ? '<button data-a="close">Замкнуть</button>' : ''}`); }
+  const v = side ? { side: side.L } : (pen.now && pen.now.vals) || {};
+  box.querySelectorAll('input').forEach(i => { const n = i.dataset.f, on = pen.lock[n] != null; i.classList.toggle('on', on); if (document.activeElement !== i || !i.dataset.typed) { i.value = v[n] == null ? '' : nf(v[n], n === 'ang' || n === 'rel' ? 1 : /^(len|side|dx|dy|x|y|w|h|dep|r|sag)$/.test(n) ? 3 : 2).replace(/(,\d*?)0+$/, '$1').replace(/,$/, ''); if (document.activeElement === i) i.select(); } });
+}
+// слой построения: сетка, направляющие, размеры и углы
+function sketch() {
+  const ov = $('ov'); if (!vb) return; ov.setAttribute('viewBox', vb.join(' ')); $('stage').classList.toggle('sketch', tool === 'contour' && !!draft); $('stage').classList.toggle('draw', !!draft); const H0 = svg.clientHeight; pen.now = solve(); penBar(); if (svg.clientHeight !== H0) return refit();
+  const u = px(), o = [], X = p => p[0].toFixed(4) + ' ' + (-p[1]).toFixed(4), ink = tool === 'zone' ? '#c40025' : '#14161a', B = '#0a5cff';
+  const ln = (a, b, s = B, w = 1.2, d = '') => o.push(`<path d="M${X(a)}L${X(b)}" fill="none" stroke="${s}" stroke-width="${w * u}"${d ? ` stroke-dasharray="${d.split(' ').map(x => x * u).join(' ')}"` : ''}/>`);
+  const tx = (p, t, c = ink, h = 14, al = 'middle', b = 1) => o.push(`<text x="${p[0]}" y="${-p[1]}" dy=".35em" font-size="${h * u}" ${b ? 'font-weight="700"' : ''} text-anchor="${al}" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="${4 * u}">${t}</text>`);
+  const L2 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), g1 = x => nf(x, 1).replace(/,0$/, '') + '°';
+  const size = (a, b, c, k = 14) => { const l = L2(a, b); if (l < 44 * u) return; k += Math.sign(k) * 9 * Math.abs(b[1] - a[1]) / l; tx([(a[0] + b[0]) / 2 - (b[1] - a[1]) / l * k * u, (a[1] + b[1]) / 2 + (b[0] - a[0]) / l * k * u], nf(l, l * 1000 % 10 > .5 && l * 1000 % 10 < 9.5 ? 3 : 2), c); };
+  const corner = (a, b, c, col, always) => { const l1 = L2(a, b), l2 = L2(b, c); if (l1 < 1e-6 || l2 < 1e-6) return; const g = PEN.between(a, b, c); if (!always && Math.abs(180 - g) < 20) return; if (Math.min(l1, l2) < 26 * u) return;
+    const p = PEN.angOf([a[0] - b[0], a[1] - b[1]]), q = PEN.angOf([c[0] - b[0], c[1] - b[1]]), d = PEN.n180(q - p), r = Math.min(24 * u, .45 * Math.min(l1, l2)), at = (t, k) => [b[0] + k * Math.cos(t * Math.PI / 180), b[1] + k * Math.sin(t * Math.PI / 180)];
+    if (Math.abs(g - 90) < .05) o.push(`<path d="M${X(at(p, r * .6))}L${X([b[0] + (at(p, r * .6)[0] - b[0]) + (at(q, r * .6)[0] - b[0]), b[1] + (at(p, r * .6)[1] - b[1]) + (at(q, r * .6)[1] - b[1])])}L${X(at(q, r * .6))}" fill="none" stroke="${col}" stroke-width="${1.2 * u}"/>`);
+    else o.push(`<path d="M${X(at(p, r))}A${r} ${r} 0 0 ${d > 0 ? 0 : 1} ${X(at(q, r))}" fill="none" stroke="${col}" stroke-width="${1.2 * u}"/>`);
+    tx(at(p + d / 2, r + 17 * u), g1(g), col, 13); };
+  if (draft) { const n = pen.now, col = ink;
+    const gs = [.1, .5, 1, 5, 10, 50].find(s => s / u > 24) || 100, x0 = Math.ceil(vb[0] / gs) * gs, y0 = Math.ceil(vb[1] / gs) * gs; let g = ''; for (let x = x0; x < vb[0] + vb[2]; x += gs) g += `M${x} ${vb[1]}V${vb[1] + vb[3]}`; for (let y = y0; y < vb[1] + vb[3]; y += gs) g += `M${vb[0]} ${y}H${vb[0] + vb[2]}`; o.push(`<path d="${g}" stroke="#14161a" stroke-opacity=".09" stroke-width="${u}"/>`);
+    const pts = n && n.ring ? n.ring : [...draft, ...(n && !n.close && draft.length ? n.add : [])], arcs = new Set(); pen.marks.forEach((m, i) => { const e = pen.marks[i + 1] ?? draft.length; if (e - m > 1) for (let j = m; j < e; j++) arcs.add(j); });
+    if (pts.length > 1) o.push(`<path d="M${pts.map(X).join('L')}${n && (n.ring || n.close) ? 'Z' : ''}" fill="${col}" fill-opacity=".07" stroke="${col}" stroke-width="${2 * u}"/>`);
+    if (pen.end) ln(draft[draft.length - 1], pen.end, '#6b7079', 1, '5 4');
+    if (!(n && n.ring)) draft.forEach((p, i) => { if (i && !arcs.has(i)) size(draft[i - 1], p, col); if (i && i < draft.length - 1 && !(arcs.has(i) && arcs.has(i + 1))) corner(draft[i - 1], p, draft[i + 1], '#5a5f69'); });
+    if (n) { for (const [a, b] of n.guides) { ln(a, b, B, 1.2, '6 4'); o.push(`<circle cx="${a[0]}" cy="${-a[1]}" r="${5 * u}" fill="none" stroke="${B}" stroke-width="${1.5 * u}"/>`); }
+      const a = draft[draft.length - 1], P = n.p;
+      if (n.ring) n.ring.forEach((p, i) => size(p, n.ring[(i + 1) % 4], B, U.areaRing(n.ring) > 0 ? -14 : 14));
+      else if (n.A) { ln(draft[draft.length - 1], pen.end, '#6b7079', 1, '5 4'); tx([P[0], P[1] + 18 * u], `R ${nf(n.A.r, 2)} м, дуга ${nf(n.A.long, 2)} м, ${g1(n.A.sweep)}${n.why ? ', ' + n.why : ''}`, B); }
+      else if (a && n.t.len > 0) { const d = [Math.cos(n.t.ang * Math.PI / 180), Math.sin(n.t.ang * Math.PI / 180)]; ln(P, [P[0] + d[0] * 4000 * u, P[1] + d[1] * 4000 * u], B, 1, '2 5');
+        if (draft.length > 1) corner(draft[draft.length - 2], a, P, B, 1); else { const q = [a[0] + Math.min(n.t.len, 60 * u), a[1]]; ln(a, [a[0] + 70 * u, a[1]], '#8b8f98', 1, '4 3'); if (n.t.ang > .05) corner(q, a, P, B, 1); }
+        size(a, P, B); const s = P[0] + 190 * u > vb[0] + vb[2] ? -1 : 1, al = s > 0 ? 'start' : 'end', q = [P[0] + s * 16 * u, P[1] - 20 * u]; tx(q, `${nf(n.t.len, 2)} м, угол ${g1(n.t.ang)}`, B, 15, al); if (n.why) tx([q[0], q[1] - 18 * u], n.why, B, 13, al); } 
+      if (!n.ring && !n.A) o.push(`<path d="M${P[0] - 7 * u} ${-P[1]}H${P[0] + 7 * u}M${P[0]} ${-P[1] - 7 * u}V${-P[1] + 7 * u}" stroke="${B}" stroke-width="${2 * u}"/>`); if (n.close) o.push(`<circle cx="${P[0]}" cy="${-P[1]}" r="${12 * u}" fill="none" stroke="${B}" stroke-width="${2.5 * u}"/>`); }
+    draft.forEach((p, i) => { if (!i || !arcs.has(i) || !arcs.has(i + 1)) o.push(`<circle cx="${p[0]}" cy="${-p[1]}" r="${(i ? 4 : 7) * u}" fill="${i ? col : '#fff'}" stroke="${col}" stroke-width="${2 * u}"/>`); }); }
+  else if (drag && drag.j != null && drag.moved) { const r = drag.ring, m = r.length, p = i => r[(drag.j + i + 2 * m) % m], k = U.areaRing(r) > 0 ? -14 : 14; for (const [a, b] of drag.guides || []) ln(a, b, B, 1.2, '6 4'); size(p(-1), p(0), B, k); size(p(0), p(1), B, k); corner(p(-1), p(0), p(1), B, 1); corner(p(-2), p(-1), p(0), '#5a5f69', 1); corner(p(0), p(1), p(2), '#5a5f69', 1); }
+  else if (side) { const r = ringOf(side), a = r[side.i], b = r[(side.i + 1) % r.length]; ln(a, b, B, 5); }
+  ov.innerHTML = o.join('');
+}
+function pickSide(p) { // щелчок по стороне: её длину можно задать числом
+  let b = null; [['contour', 0, st.contour], ...st.holes.map((h, i) => ['hole', i, h])].forEach(([kind, n, r]) => { const e = U.nearestEdge(p, r); if (e.i >= 0 && e.d < 8 * px() && (!b || e.d < b.d)) b = { kind, n, i: e.i, d: e.d }; }); side = null; if (!b) return false;
+  const r = ringOf(b), A = r[b.i], C = r[(b.i + 1) % r.length]; side = { ...b, L: Math.hypot(C[0] - A[0], C[1] - A[1]) }; pen.lock = {}; sketch(); hint(`Сторона ${nf(side.L, 3)} м, угол ${nf(PEN.angOf([C[0] - A[0], C[1] - A[1]]), 1)}°. Наберите новую длину и нажмите Enter.`); return true;
+}
+function applySide() { const L = pen.lock.side, r = side && ringOf(side); if (!r || !(L > 0)) return hint('Введите длину больше нуля'); const q = PEN.resize(r, side.i, L); if (U.selfIntersects(q)) return hint('С такой длиной контур пересечёт сам себя');
+  push(); if (side.kind === 'contour') st.contour = q; else st.holes[side.n] = q; if (document.activeElement) document.activeElement.blur(); pen.lock = {}; side = null; bars(); changed(); }
+const commit = () => side ? applySide() : place();
+const unpen = () => { if (Object.keys(pen.lock).length) { pen.lock = {}; sketch(); return true; } if (side) { side = null; hint(); sketch(); return true; } if (pen.end) { pen.end = null; sketch(); return true; } return false; };
+$('pen').addEventListener('input', e => { const i = e.target, n = i.dataset.f; if (!n) return; i.dataset.typed = '1'; const t = i.value.trim().replace(',', '.'), v = t === '' || t === '-' ? null : +t, L = pen.lock;
+  if (v == null || !isFinite(v) || (/^(len|w|h|dep|r|sag|side)$/.test(n) && v <= 0)) delete L[n]; else { L[n] = v; if (n === 'dx' || n === 'dy') { delete L.len; delete L.ang; delete L.rel; } else if (/^(len|ang|rel)$/.test(n)) { delete L.dx; delete L.dy; if (n === 'ang') delete L.rel; if (n === 'rel') delete L.ang; } else if (n === 'r') delete L.sag; else if (n === 'sag') delete L.r; } sketch(); });
+$('pen').addEventListener('focusin', e => { if (e.target.dataset.f) { delete e.target.dataset.typed; e.target.select(); } });
+$('pen').addEventListener('focusout', e => { if (e.target.dataset.f) { delete e.target.dataset.typed; setTimeout(penBar); } });
+$('pen').addEventListener('change', e => { const n = e.target.dataset.s; if (n) { pen[n] = +e.target.value; e.target.blur(); sketch(); } });
+$('pen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m) { pen.mode = b.dataset.m; pen.end = null; pen.lock = {}; if ((pen.mode === 'rect' || pen.mode === 'slant') && draft.length > 1) { note = 'Прямоугольник начинается заново с первой точки'; draft.length = 1; pen.marks = [0]; } else note = ''; hint(); sketch(); }
+  else if (b.dataset.a === 'ok') commit(); else if (b.dataset.a === 'back') back1(); else if (b.dataset.a === 'close') finish(); else if (b.dataset.a === 'cancel') { side = null; pen.lock = {}; hint(); sketch(); } });
+$('pen').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f) { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); unpen(); }
+  else if (e.key === 'Tab' && e.target.dataset.f) { const F = [...$('pen').querySelectorAll('input')].filter(i => i.offsetParent), i = F.indexOf(e.target); if (F.length > 1) { e.preventDefault(); F[(i + (e.shiftKey ? -1 : 1) + F.length) % F.length].focus(); } } });
+const nid = () => { let n = 1; while (st.drains.some(d => d.id === 'В' + n || d.id === 'Ф' + n)) n++; return n; };
+svg.addEventListener('pointerdown', e => {
+  if (e.button > 1) return; note = ''; const p = at(e), t = e.target.closest('[data-v],[data-o]');
+  svg.setPointerCapture(e.pointerId);
+  if (e.button === 1) { drag = { pan: [e.clientX, e.clientY], vb: vb.slice() }; e.preventDefault(); return; }
+  if (draft) { pen.raw = p; pen.ortho = e.shiftKey; if (e.pointerType === 'touch') { drag = { pen: 1 }; return sketch(); } return place(); }
+  if (side) { side = null; pen.lock = {}; }
+  if (tool === 'drain') { push(); st.drains.push({ id: 'В' + nid(), p: [R1(p[0]), R1(p[1])], kind: 'inner' }); bars(); return changed(); }
+  if (tool === 'outlet') { const n = U.nearestEdge(p, st.contour); if (n.i < 0) return; push(); st.drains.push({ id: 'Ф' + nid(), p: onEdge(p, n.i), kind: 'facade' }); bars(); return changed(); }
+  if (tool === 'sides') { const n = U.nearestEdge(p, st.contour); if (n.d > 25 * px()) return; push(); st.edges = st.edges.includes(n.i) ? st.edges.filter(x => x !== n.i) : [...st.edges, n.i]; st.facade = 'edges'; bars(); return changed(); }
+  if (tool === 'water') { if (variant()) wk.postMessage({ type: 'path', k, p }); return; }
+  if (t && t.dataset.v) { const [a, i, j] = t.dataset.v.split(':'); drag = { ring: a === 'contour' ? st.contour : st[a + 's'][i], j: +j, was: copy(st) }; sel = a === 'contour' ? null : `${a}:${i}`; }
+  else if (t && t.dataset.o && /^(drain|zone|hole)/.test(t.dataset.o)) { sel = t.dataset.o; const [a, i] = sel.split(':'); drag = a === 'drain' ? { drain: st.drains[i], was: copy(st) } : { ring: st[a + 's'][i], from: p, r0: copy(st[a + 's'][i]), was: copy(st) }; }
+  else { sel = null; drag = { pan: [e.clientX, e.clientY], vb: vb.slice() }; }
+  bars(); render();
+});
+const onEdge = (p, i) => { const a = st.contour[i], b = st.contour[(i + 1) % st.contour.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.max(.02, Math.min(.98, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l / l)); return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; };
+svg.addEventListener('pointermove', e => {
+  const p = at(e); if (draft && !(drag && drag.pan)) { if (e.pointerType === 'touch' && !drag) return; pen.raw = p; pen.ortho = e.shiftKey; sketch(); return; } if (!drag) return;
+  if (drag.pan) { const r = svg.getBoundingClientRect(); vb = [drag.vb[0] - (e.clientX - drag.pan[0]) / r.width * vb[2], drag.vb[1] - (e.clientY - drag.pan[1]) / r.height * vb[3], vb[2], vb[3]]; svg.setAttribute('viewBox', vb.join(' ')); if (draft) sketch(); else $('ov').setAttribute('viewBox', vb.join(' ')); return; }
+  const q = [R1(p[0]), R1(p[1])]; drag.moved = true; stale = true;
+  if (drag.drain) drag.drain.p = drag.drain.kind === 'facade' ? onEdge(p, U.nearestEdge(p, st.contour).i) : q; else if (drag.j != null) { const r = drag.ring, n = r.length, t = PEN.dragTo(p, r[(drag.j + n - 1) % n], r[(drag.j + 1) % n], r.filter((_, i) => i !== drag.j), 7 * px(), pstep()); drag.guides = t.guides; r[drag.j] = t.p; } else { const d = [R1(p[0] - drag.from[0]), R1(p[1] - drag.from[1])]; drag.r0.forEach((a, i) => drag.ring[i] = [a[0] + d[0], a[1] + d[1]]); }
+  render();
+});
+const up = e => { const d = drag; drag = null; if (d && d.pen) { if (e.type === 'pointerup') place(); pen.raw = null; sketch(); return; } if (d && d.moved) { undo.push(d.was); redo = []; bars(); changed(); } else if (d && d.pan) { render(); if (tool === 'select' && e.type === 'pointerup' && Math.hypot(e.clientX - d.pan[0], e.clientY - d.pan[1]) < 4 && !pickSide(at(e))) pick(at(e)); } };
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+svg.addEventListener('dblclick', e => { if (tool !== 'select') return; const p = at(e); for (const [r, c] of [[st.contour, 1], ...st.holes.map(h => [h]), ...st.zones.map(h => [h])]) { const n = U.nearestEdge(p, r); if (n.i >= 0 && n.d < 10 * px()) { push(); r.splice(n.i + 1, 0, [R1(p[0]), R1(p[1])]); if (c) st.edges = st.edges.flatMap(x => x === n.i ? [x, x + 1] : x > n.i ? [x + 1] : [x]); bars(); return changed(); } } });
+svg.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(e.deltaY > 0 ? 1.18 : 1 / 1.18, [p[0], -p[1]]); }, { passive: false });
+function remove() { if (!sel) return; push(); const [a, i] = sel.split(':'); st[a + 's'].splice(+i, 1); sel = null; bars(); changed(); }
+const step = (a, b) => { if (!a.length) return; note = ''; const empty = !st.contour.length; b.push(copy(st)); st = a.pop(); sel = null; if (draft) setTool('select'); bars(); changed(); if (empty !== !st.contour.length) fit(); };
+addEventListener('keyup', e => { if (e.key === 'Shift' && pen.ortho) { pen.ortho = false; if (draft) sketch(); } });
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const c = e.ctrlKey || e.metaKey;
+  if (c && e.code === 'KeyZ') { e.preventDefault(); if (draft && !e.shiftKey && (pen.marks.length || pen.end)) return back1(); return e.shiftKey ? step(redo, undo) : step(undo, redo); } if (c && e.code === 'KeyY') { e.preventDefault(); return step(redo, undo); }
+  if (e.key === 'Escape') return unpen() ? undefined : setTool('select');
+  if ((draft || side) && view !== 'cuts' && view !== 'help' && view !== 'cmp') { const F = [...$('pen').querySelectorAll('input')].filter(i => i.offsetParent), go = n => { const i = $('pen').querySelector(`[data-f="${n}"]`); if (i) { e.preventDefault(); i.focus(); } };
+    if (/^[\d.,-]$/.test(e.key) && !c && F[0]) return F[0].focus(); // цифра сразу попадает в первое поле
+    if (e.key === 'Tab' && F[0]) { e.preventDefault(); return F[e.shiftKey ? F.length - 1 : 0].focus(); }
+    const L = { KeyD: 'len', KeyA: 'ang', KeyR: pen.end ? 'r' : 'rel', KeyX: phase() === 'first' ? 'x' : 'dx', KeyY: phase() === 'first' ? 'y' : 'dy' }[e.code]; if (L && !c) return go(L);
+    if (draft && e.key === 'Backspace') { e.preventDefault(); return back1(); } if (e.key === 'Shift') { pen.ortho = true; return sketch(); }
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (side || Object.keys(pen.lock).length) commit(); else if (draft.length > 2 && !pen.end) finish(); return; } if (draft) return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') remove();
+});
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) setTool(b.dataset.t); else if (b.id === 't-undo') step(undo, redo); else if (b.id === 't-redo') step(redo, undo); else if (b.id === 't-del') remove(); });
+// очистка: каждый вариант возвращается кнопкой «Отменить»
+function clearAll(what) {
+  const was = copy(st), noBans = { zones: [], inner: false, facade: 'none', edges: [] }, next = what === 'all' ? mk({ params: { series: was.params.series } }) : what === 'params' ? mk({ ...was, params: { series: was.params.series } }) : { ...was, drains: [], add: false, ...(what === 'bans' ? noBans : {}) };
+  if (JSON.stringify(next) === JSON.stringify(was)) { bars(); return hint('Здесь уже пусто, очищать нечего'); }
+  push(); st = next; sel = null; $('cut-q').value = ''; if (document.activeElement) document.activeElement.blur(); setTool(what === 'all' ? 'contour' : 'select'); changed(); if (what === 'all') fit();
+  note = (what === 'all' ? 'Всё очищено. Щёлкайте углы новой кровли или нажмите «Отменить», чтобы вернуть прежнюю.' : { drains: 'Воронки убраны', bans: 'Воронки и запреты убраны', params: 'Настройки исходные' }[what] + '. Вернуть можно кнопкой «Отменить».'); hint();
+}
+$('tools').addEventListener('change', e => { if (e.target.id === 't-clear' && e.target.value) clearAll(e.target.value); });
+$('tools').addEventListener('change', e => { if (e.target.id !== 't-shape' || !e.target.value) return; push(); st = mk({ ...copy(SHAPES[e.target.value]), name: st.name, params: st.params }); setTool('select'); changed(); fit(); });
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { view = b.dataset.w; bars(); render(); } });
+$('z-in').onclick = () => zoom(1 / 1.4); $('z-out').onclick = () => zoom(1.4); $('z-fit').onclick = fit;
+
+// ---- панель ----
+const NUM = ['gap', 'maxThickness', 'minDrains', 'count', 'wallOffset', 'valleyMin', 'baseLevel', 'diamondRatio', 'angle', 'q20', 'rainN', 'qInner', 'qFacade', 'wallArea'], REGN = RZCities.REGN;
+function forms() {
+  { const s = SER.of(st.params.series), p = s.plates[s.main[0]], c = s.counter && s.plates[s.counter[0]]; $('p-series').value = s.id; $('series-note').innerHTML = `${esc(s.material)}. Уклон ${nf(p.slope, 1)} %${c ? `, контруклон ${nf(c.slope, 1)} %` : ', плит контруклона нет'}. <a href="${esc(s.url)}" target="_blank" rel="noopener">Каталог</a>`; }
+  $('ban-inner').checked = st.inner; $('ban-facade').value = st.facade; $('allow-add').checked = st.add; $('allow-add').disabled = !st.drains.length; $('p-scheme').value = st.params.scheme; $('name').value = st.name;
+  const ct = RZCities.of(st.params), P = st.params; $('p-city').value = ct ? ct.name : ''; $('p-q20src').value = P.q20src;
+  const src = ct && RZCities.pick(ct, P.q20src), bk = ct && ct.book != null && `${nf(ct.book, 1)}${ct.station ? ` (метеостанция ${ct.station})` : ''}`;
+  $('city-note').textContent = !ct ? 'Значения введены вручную.' : P.q20src === 'max' && bk && ct.map != null ? `По карте ${ct.map}, по справочнику ${bk}. Взято ${src === 'book' ? 'из справочника' : 'по карте'}.` : src !== P.q20src ? (src === 'book' ? `По карте значение здесь не читается, взято из справочника: ${bk}.` : `В справочнике города нет, взято по карте: ${ct.map}.`) : src === 'map' ? (bk ? `По карте ${ct.map}, по справочнику ${bk}.${ct.book > ct.map ? ' Справочник даёт больше дождя, с ним запас надёжнее.' : ''}` : `По карте ${ct.map}, в справочнике города нет.`) : `По справочнику ${bk}${ct.map != null ? `, по карте ${ct.map}` : ''}.`;
+  const own = ct ? ct.reg : +$('p-region').value; $('p-region').value = REGN[own] === st.params.rainN ? own : REGN.includes(st.params.rainN) ? (st.params.rainN === .71 ? 2 : REGN.indexOf(st.params.rainN)) : 'own'; $('p-funnel').value = [8, 12].includes(st.params.qInner) ? st.params.qInner : 'own'; $('p-emergency').value = st.params.emergency;
+  NUM.forEach(n => { const v = st.params[n]; if (document.activeElement !== $('p-' + n)) $('p-' + n).value = v === 'auto' || v == null ? '' : v; });
+  $('edges-note').textContent = st.facade === 'edges' ? (st.edges.length ? 'Разрешены стороны: ' + st.edges.map(i => i + 1).sort((a, b) => a - b).join(', ') : 'Выберите стороны кнопкой «Стороны фасада».') : '';
+  if (document.activeElement !== $('coords')) $('coords').value = st.contour.map(p => p.map(x => +x.toFixed(4)).join(' ')).join('\n');
+}
+NUM.forEach(n => $('p-' + n).addEventListener('change', e => { const t = e.target.value.trim(); push(); st.params[n] = t === '' ? (n === 'angle' ? 'auto' : n === 'count' ? '' : RZCore.DEFAULTS[n]) : +t; bars(); changed(); }));
+{ const by = {}; SER.LIST.forEach(s => (by[s.brand] = by[s.brand] || []).push(s)); for (const b in by) { const g = document.createElement('optgroup'); g.label = b; g.append(...by[b].map(s => new Option(`${s.title}, ${s.material.toLowerCase().replace(/xps|pir/, x => x.toUpperCase())}`, s.id))); $('p-series').append(g); } }
+$('p-series').onchange = e => { push(); st.params.series = e.target.value; bars(); changed(); };
+$('p-scheme').onchange = e => { push(); st.params.scheme = e.target.value; bars(); changed(); };
+$('p-city').append(new Option('Ввести вручную', ''), ...RZCities.LIST.map(c => new Option(c.name === c.region ? c.name : `${c.name}, ${c.region}`, c.name)));
+const setCity = () => { const c = RZCities.find(st.params.city); if (c) { st.params.q20 = c[RZCities.pick(c, st.params.q20src)]; st.params.rainN = c.n; } bars(); changed(); };
+$('p-city').onchange = e => { if (!e.target.value) { $('p-q20').focus(); return; } push(); st.params.city = e.target.value; setCity(); };
+$('p-q20src').onchange = e => { const had = RZCities.of(st.params); push(); st.params.q20src = e.target.value; if (had) setCity(); else { bars(); changed(); } };
+$('p-region').onchange = e => { if (e.target.value === 'own') { $('p-rainN').focus(); return; } push(); st.params.rainN = REGN[+e.target.value]; bars(); changed(); };
+$('p-funnel').onchange = e => { if (e.target.value === 'own') { $('p-qInner').focus(); return; } push(); st.params.qInner = +e.target.value; bars(); changed(); };
+$('p-emergency').onchange = e => { push(); st.params.emergency = e.target.value; bars(); changed(); };
+$('ban-inner').onchange = e => { push(); st.inner = e.target.checked; bars(); changed(); };
+$('ban-facade').onchange = e => { push(); st.facade = e.target.value; bars(); changed(); if (st.facade === 'edges' && !st.edges.length) setTool('sides'); };
+$('allow-add').onchange = e => { push(); st.add = e.target.checked; bars(); changed(); };
+$('name').onchange = e => { st.name = e.target.value; store(); };
+$('coords-ok').onclick = () => { const r = $('coords').value.trim().split(/\n+/).map(l => l.trim().split(/[;\s]+/).map(x => +x.replace(',', '.'))); if (r.length < 3 || r.some(p => p.length !== 2 || p.some(x => !isFinite(x)))) { $('coords-err').textContent = 'В каждой строке нужны два числа, строк не меньше трёх.'; return; } $('coords-err').textContent = ''; push(); st.contour = r; st.edges = st.edges.filter(i => i < r.length); $('coords').blur(); bars(); changed(); fit(); };
+function pin(ds) { push(); const m = st.drains.length ? st.add : false; ds.forEach(d => { if (!st.drains.some(x => x.id === d.id)) st.drains.push({ id: d.id, p: d.p.map(x => +x.toFixed(3)), kind: d.kind }); }); st.add = ds.length === 1 ? true : m; bars(); changed(); }
+function panel() {
+  const v = variant(), h = [];
+  $('b-pdf').disabled = $('b-dxf').disabled = $('b-xlsx').disabled = !v;
+  if (st.contour.length < 3) h.push('<p class="verdict">Кровли пока нет</p><p>Нажмите «Контур» и нарисуйте её, выберите «Готовую форму» или откройте файл.</p>');
+  else if (stale || !res) h.push('<p class="verdict">Считаю…</p>');
+  else {
+    if (!v) h.push('<p class="verdict bad">Раскладки нет</p>'); else if (v.ok) h.push('<p class="verdict good">Проверка пройдена</p>'); else h.push(`<p class="verdict bad">${res.conflicts.length ? 'Воронка стоит в запрете' : v.check.ok && !v.cap.ok ? (v.cap.issues.some(i => i.code === 'flow') ? 'Воронки не справятся с дождём' : 'Воронки стоят не по норме') : 'Раскладка не допущена'}</p>`);
+    const L = [...res.conflicts.map(c => c.text + '. Она осталась там, где вы её поставили.'), ...res.errors, ...(v ? [...v.cap.issues, ...v.check.issues].map(i => i.text) : []), ...res.notes]; if (L.length) h.push('<ul>' + L.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>');
+    if (v) { const c = v.check.facts;
+      h.push(`<div class="big"><div><b>${v.sheets}</b><span>плит нужно, шт</span></div><div><b>${nf(v.buyVol, 1)}</b><span>утеплителя, м³</span></div><div><b>${Math.round(v.maxH)}</b><span>наибольшая толщина, мм</span></div><div><b>${nf(v.cap.Q, 1)}</b><span>дождя с кровли, л/с</span></div><div><b>${nf(Math.max(...v.cap.list.map(x => x.use)) * 100, 0)} %</b><span>загрузка самой нагруженной воронки</span></div><div><b>${c.minSlope == null ? '—' : nf(c.minSlope, 2)}</b><span>наименьший уклон стока, %</span></div></div>`);
+      { const c = money(v); if (c) h.push(c.total != null ? `<p style="margin:0 0 14px"><b style="font-size:22px">${rub(c.total)}</b><br><span class="mut">плиты по вашим ценам${PRICE.whole && c.lines.some(l => l.packs) ? ', целыми упаковками' : ''}</span></p>` : `<p class="mut" style="margin:0 0 14px">Стоимость не посчитана, нет цены на плиты: ${esc(c.missing.join(', '))}.</p>`); }
+      if (res.variants.length > 1) h.push('<h2>Варианты</h2>'); if (res.variants.length > 1) res.variants.forEach((x, i) => h.push(`<button class="var" data-k="${i}" aria-pressed="${i === k}"><b>${x.name}, воронок ${x.drains.length}</b><span>${nf(x.buyVol, 1)} м³, деталей ${x.pieces.length}, до ${Math.round(x.maxH)} мм</span></button>`));
+      h.push('<div class="scroll"><table><thead><tr><th>Плита</th><th>Нужно</th><th>Подрезать</th><th>м²</th><th>Отходы</th></tr></thead><tbody>' + Object.values(v.spec).map(s => `<tr><td><b>${esc(s.mark)}</b> ${s.size}</td><td>${s.sheets}</td><td>${s.cut}</td><td>${nf(s.area, 1)}</td><td>${nf(s.waste * 100, 0)} %</td></tr>`).join('') + '</tbody></table></div>');
+      h.push(`<p class="mut" style="margin-top:8px">Поверхность собрана заново по плитам и проверена водой с шагом ${nf(c.step * 100, 1)} см. Лужи мельче ${nf(c.tolerance, 0)} мм проверка не различает.</p>`); } }
+  $('result').innerHTML = h.join('');
+  const dr = v ? v.drains : st.drains, auto = dr.filter(d => v && !d.fixed);
+  $('drains').innerHTML = `<p class="mut">${st.drains.length ? (st.add ? 'Ваши воронки остаются на месте, программа может добавить свои.' : 'Используются только ваши воронки.') : 'Воронки подбирает программа. Поставьте свою, и она будет учтена как заданная.'}</p><ul>` + dr.map((d, i) => `<li>${esc(d.id)}: ${nf(d.p[0], 2)}; ${nf(d.p[1], 2)} м${v ? `<br><span class="${v.cap.list[i].ok ? 'mut' : 'bad'}">сбор ${nf(v.check.catchment[i].area, 0)} м², ${nf(v.cap.list[i].Q, 1)} из ${nf(v.cap.list[i].q, 1)} л/с (${nf(v.cap.list[i].use * 100, 0)} %)</span>` : ''}${v && !d.fixed ? `<button data-pin="${i}">Закрепить</button>` : `<button data-rm="${esc(d.id)}">Убрать</button>`}</li>`).join('') + '</ul>' + (auto.length > 1 ? '<button id="pin-all">Закрепить все</button>' : '');
+  bars();
+}
+$('side').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { k = +b.dataset.k; sheetsCache = null; waterPath = null; render(); panel(); } else if (b.dataset.pin) pin([variant().drains[+b.dataset.pin]]); else if (b.id === 'pin-all') { pin(variant().drains.filter(d => !d.fixed)); } else if (b.dataset.rm) { push(); st.drains = st.drains.filter(d => d.id !== b.dataset.rm); sel = null; changed(); } });
+
+// ---- цены и сравнение серий ----
+const PKEY = 'rz-prices-1', rub = x => Math.round(x).toLocaleString('ru-RU') + ' ₽';
+let PRICE = { prices: {}, whole: true, name: '' }, pnotes = [];
+try { const o = JSON.parse(localStorage.getItem(PKEY)); if (o) PRICE = { prices: PR.valid(o.prices), whole: o.whole !== false, name: String(o.name || '') }; } catch {}
+const keep = () => { try { localStorage.setItem(PKEY, JSON.stringify(PRICE)); return true; } catch { return false; } }, priced = () => Object.keys(PRICE.prices).length;
+const money = v => Object.values(v.spec).some(s => PRICE.prices[v.cat + ':' + s.mark]) ? PR.cost(v.cat, v.spec, PRICE.prices, PRICE.whole) : null;
+function priceNote() {
+  const n = priced(), on = [...new Set(Object.keys(PRICE.prices).map(x => SER.of(x.split(':')[0]).title))]; $('b-noprice').hidden = !n; $('b-tpl').textContent = n ? 'Скачать цены' : 'Шаблон цен';
+  $('price-note').innerHTML = (n ? `Цены загружены: ${n}${PRICE.name ? `, файл «${esc(PRICE.name)}»` : ''}. Серий с ценами: ${on.length}. Они хранятся только в этом браузере.` : 'Скачайте шаблон, впишите цены в Excel и загрузите обратно.') + (pnotes.length ? '<ul>' + pnotes.slice(0, 6).map(t => `<li>${esc(t)}</li>`).join('') + (pnotes.length > 6 ? `<li>и ещё ${pnotes.length - 6}</li>` : '') + '</ul>' : '');
+}
+async function loadPrices(f) { try { if (f.size > 1e7) throw Error('файл больше 10 МБ'); const r = await PR.read(f.name, await f.arrayBuffer()); if (!r.count) throw Error(r.notes[0] || 'в столбце «Цена, ₽» нет ни одной цены'); PRICE = { ...PRICE, prices: r.prices, name: f.name }; pnotes = r.notes; const kept = keep(); priceNote(); panel(); render(); hint(`Цен загружено: ${r.count}${r.notes.length ? `, замечаний: ${r.notes.length}` : ''}${kept ? '' : '. Браузер не дал их сохранить, после закрытия страницы загрузите снова'}`); }
+  catch (x) { hint('Цены не загружены: ' + x.message); pnotes = ['Файл не загружен: ' + x.message]; priceNote(); } }
+$('b-price').onclick = () => $('price-file').click(); $('price-file').onchange = e => { if (e.target.files[0]) loadPrices(e.target.files[0]); e.target.value = ''; };
+$('b-tpl').onclick = () => save(priced() ? 'Цены на клиновидную изоляцию.xlsx' : 'Шаблон цен.xlsx', D.toXLSX(PR.template(PRICE.prices)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+$('b-noprice').onclick = () => { PRICE = { ...PRICE, prices: {}, name: '' }; pnotes = []; keep(); priceNote(); panel(); render(); hint('Цены убраны из браузера'); };
+
+let cmp = null, crew = [], mat = ''; // cmp: {key, drains, rows: {серия: результат}, left}
+const cmpKey = v => { const q = input(), { series, ...p } = q.params; return JSON.stringify([q.contour, q.holes, q.bans, p, v.drains.map(d => [d.id, d.kind, ...d.p.map(x => +x.toFixed(4))])]); };
+const idle = () => { crew.forEach(w => w.terminate()); crew = []; };
+function compare() { // те же воронки, что в выбранном варианте; серии считаются в нескольких потоках
+  const v = variant(); if (!v) return; const key = cmpKey(v); if (cmp && cmp.key === key) return; idle();
+  const drains = v.drains.map(d => ({ id: d.id, p: d.p, kind: d.kind })), queue = SER.LIST.map(s => s.id).sort((a, b) => (b === v.cat) - (a === v.cat)), my = cmp = { key, drains, rows: {}, left: queue.length }, q = input();
+  const next = w => { const id = queue.shift(); if (id) { w.now = id; w.postMessage({ type: 'cmp', input: q, drains, series: id }); } else w.terminate(); };
+  const got = (w, r) => { if (cmp !== my) return; my.rows[r.series] = r; my.left--; if (view === 'cmp') cmpView(); next(w); };
+  for (let i = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); i > 0; i--) { const w = new Worker(wurl); crew.push(w); w.onmessage = e => got(w, e.data.res); w.onerror = e => got(w, { series: w.now, errors: ['Расчёт прервался: ' + e.message], conflicts: [], variants: [] }); next(w); }
+}
+function cmpRows() { // лучший вариант каждой серии: дешевле, а без цен меньше по объёму
+  return SER.LIST.filter(s => !mat || s.material === mat).map(s => { const r = cmp.rows[s.id]; if (!r) return { s, wait: true }; const L = (r.variants.some(v => v.ok) ? r.variants.filter(v => v.ok) : r.variants).map(v => ({ v, c: money({ ...v, cat: s.id }) })), v = L.sort((a, b) => (a.c && a.c.total != null ? a.c.total : 1e15) - (b.c && b.c.total != null ? b.c.total : 1e15) || a.v.buyVol - b.v.buyVol)[0];
+    return { s, ...v, why: r.errors[0] || r.conflicts[0] || (v && !v.v.ok ? v.v.issues[0] && v.v.issues[0].text : ''), sum: v && v.v.ok && v.c ? v.c.total : null }; }).sort((a, b) => (a.sum ?? 1e15) - (b.sum ?? 1e15));
+}
+function cmpView() {
+  const box = $('cmp'), top = `<div class="row" style="float:right"><button data-c="close">Закрыть</button></div><h2>Одна кровля, плиты разных производителей</h2>`, v = variant();
+  if (!v) { box.innerHTML = top + `<p>${st.contour.length < 3 ? 'Сначала нарисуйте кровлю.' : stale || !res ? 'Считаю раскладку…' : 'Сравнивать нечего: раскладки нет. Причина написана справа.'}</p>`; return; }
+  compare(); const R = cmpRows(), P = R.filter(r => r.sum != null), min = P.length ? P[0].sum : 0, now = P.find(r => r.s.id === v.cat);
+  const head = cmp.left ? `Считаю, осталось серий: ${cmp.left}` : P.length > 1 ? `Дешевле всего ${P[0].s.title}: ${rub(min)}.${now && now !== P[0] ? ` Это на ${rub(now.sum - min)} меньше, чем у выбранной сейчас.` : now ? ' Она сейчас и выбрана.' : ''}` : P.length ? 'Цены есть только на одну серию. Для сравнения нужны хотя бы две.' : priced() ? 'Ни у одной серии нет цен на все нужные плиты. Чего не хватает, написано в таблице.' : 'Чтобы увидеть рубли, загрузите цены. Пока показано количество.';
+  box.innerHTML = top + `<p style="max-width:760px;margin:0">${esc(head)}</p><div class="top"><label class="mut">Материал<br><select data-c="mat"><option value="">Все</option>${[...new Set(SER.LIST.map(s => s.material))].map(m => `<option ${m === mat ? 'selected' : ''}>${m}</option>`).join('')}</select></label><label class="c"><input type="checkbox" data-c="whole" ${PRICE.whole ? 'checked' : ''}>Покупать целыми упаковками</label>${cmp.left ? '' : '<button data-c="xlsx">Таблица XLSX</button>'}</div>
+  <div class="scroll"><table><thead><tr><th>Серия</th><th>Стоимость</th><th>Уклон, %</th><th>Толщина до, мм</th><th>Плит</th><th>м³</th><th></th></tr></thead><tbody>` + R.map(r => `<tr class="${r.s.id === v.cat ? 'now' : ''}"><td><b>${esc(r.s.title)}</b><span>${r.s.material}${r.v ? ', ' + (r.v.scheme === 'diamond' ? 'ендовы с ромбами' : 'конверты') : ''}</span>${r.why ? `<br><span class="bad">${esc(r.why)}</span>` : ''}</td>` + (r.wait ? '<td colspan="6" class="mut">считаю…</td></tr>' : !r.v ? '<td colspan="6"></td></tr>' : `<td>${r.sum != null ? `<span class="sum">${rub(r.sum)}</span>${r.sum > min ? `<br><span class="mut">+${nf((r.sum / min - 1) * 100, 0)} %</span>` : ''}` : !r.v.ok ? '<span class="mut">не подходит</span>' : `<span class="mut">${r.c ? 'нет цены: ' + esc(r.c.missing.join(', ')) : 'нет цен'}</span>`}</td><td>${nf(r.v.slope, 2)}</td><td>${Math.round(r.v.maxH)}</td><td>${r.v.sheets}</td><td>${nf(r.v.buyVol, 1)}</td><td>${r.s.id === v.cat ? '<span class="mut">выбрана</span>' : r.v.ok ? `<button data-pick="${r.s.id}" data-scheme="${r.v.scheme}">Выбрать</button>` : ''}</td></tr>`)).join('') + `</tbody></table></div>
+  <p class="mut" style="max-width:760px;margin-top:12px">Воронки у всех серий стоят на одних и тех же местах, считается только уклонообразующий слой. XPS, PIR и каменная вата отличаются по теплопроводности, прочности и горючести, поэтому более дешёвая серия не всегда подходит на замену. Замену согласуйте с проектировщиком.</p>`;
+}
+const showCmp = on => { if (on) { if (view !== 'help' && view !== 'cmp') back = view; view = 'cmp'; } else view = back; bars(); render(); };
+$('b-cmp').onclick = () => { showCmp(view !== 'cmp'); if (view === 'cmp') { $('cmp').scrollTop = 0; $('stage').scrollIntoView({ block: 'nearest' }); } };
+$('cmp').addEventListener('change', e => { const c = e.target.dataset.c; if (c === 'mat') mat = e.target.value; else if (c === 'whole') { PRICE.whole = e.target.checked; keep(); panel(); } else return; cmpView(); const f = $('cmp').querySelector(`[data-c="${c}"]`); if (f) f.focus(); });
+$('cmp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c === 'close') { showCmp(false); $('b-cmp').focus(); } else if (b.dataset.c === 'xlsx') save(fname(', сравнение.xlsx'), D.toXLSX([cmpTab()]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  else if (b.dataset.pick) { const auto = !st.drains.length || st.add; push(); if (auto) { st.drains = copy(cmp.drains); st.add = false; } st.params.series = b.dataset.pick; wish = b.dataset.scheme; view = back; bars(); changed(); note = `Выбрана серия ${SER.of(b.dataset.pick).title}.${auto ? ' Воронки закреплены на тех же местах, что в сравнении.' : ''} Вернуть можно кнопкой «Отменить».`; hint(); } });
+const cmpTab = () => ({ name: 'Сравнение', cols: [44, 16, 22, 10, 14, 10, 12, 16, 50], rows: [['Серия', 'Материал', 'Схема', 'Уклон, %', 'Толщина до, мм', 'Плит, шт', 'Объём, м³', 'Стоимость, ₽', 'Замечание'], ...cmpRows().filter(r => !r.wait).map(r => [r.s.title, r.s.material, r.v ? r.v.name : '', r.v ? +r.v.slope.toFixed(2) : '', r.v ? Math.round(r.v.maxH) : '', r.v ? r.v.sheets : '', r.v ? +r.v.buyVol.toFixed(2) : '', r.sum != null ? Math.round(r.sum) : '', r.why || (r.sum == null ? (r.c ? 'Нет цены: ' + r.c.missing.join(', ') : 'Нет цен') : '')])] });
+const costTab = v => { const c = money(v); return c ? [{ name: 'Стоимость', cols: [11, 12, 20, 12, 14, 14, 12, 12, 16], rows: [['На чертеже', 'Плита', 'Размер, мм', 'Нужно, шт', 'В упаковке, шт', 'Купить, шт', 'Цена, ₽', 'Цена за', 'Сумма, ₽'], ...c.lines.map(l => [l.mark, l.name, l.size, l.sheets, l.pack || '', l.buy, l.price ?? '', l.unit, l.sum == null ? 'нет цены' : Math.round(l.sum)]), ['Итого', '', '', '', '', '', '', '', c.total == null ? 'не все цены известны' : Math.round(c.total)]] }] : []; };
+
+// ---- файлы ----
+async function save(name, data, type) {
+  const c = window.claude && claude.use ? await claude.use('downloads') : null;
+  try { if (c) await c.save({ filename: name, data: new Blob([data], { type }) }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } hint('Файл готов: ' + name); }
+  catch { hint('Файл не сохранён: браузер или вы отменили загрузку'); }
+}
+const fname = x => (st.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Кровля') + x, today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + '.' + d.getFullYear(); };
+$('b-pdf').onclick = async () => { hint('Готовлю PDF…'); await new Promise(r => setTimeout(r, 30)); try { await save(fname('.pdf'), D.toPDF(res, variant(), $('font').textContent.trim(), { name: st.name, date: today() }), 'application/pdf'); } catch (x) { hint('PDF не получился: ' + x.message); } };
+$('b-dxf').onclick = () => { const b = D.extent(res), w = b[2] - b[0], g = K(), v = variant(), dy = b[1] - 6 * g, step = w * 1.15 + 12 * g, q = D.CELL.scale / 1000, S = D.sheets(res, v, g);
+  const B = S.map((s, i) => ({ dx: i * step, dy: 0, prims: [...s.prims, { t: 'text', p: [b[0], b[3] + 5 * g], x: s.title, h: 1.6 * g, l: 'TEKST' }, ...(v.ok ? [] : [{ t: 'text', p: [b[0], dy], x: 'НЕ ДОПУЩЕНО: есть замечания проверки', h: 1.4 * g, l: 'ZAPRETY' }])] }));
+  D.cardSheets(v, q, 10, 1e6).forEach(prims => B.push({ dx: b[0] + S.length * step, dy: b[3], prims: prims.concat({ t: 'text', p: [0, 3 * q], x: 'Карты раскроя, плиты в натуральную величину', h: 6 * q, l: 'TEKST' }) }));
+  save(fname('.dxf'), D.toDXF(B), 'application/dxf'); };
+$('b-xlsx').onclick = () => { const v = variant(); save(fname('.xlsx'), D.toXLSX([
+  { name: 'Ведомость', cols: [11, 11, 20, 14, 12, 16, 14, 12, 12, 14, 14, 11], rows: [D.SPEC_HEAD, ...D.specRows(v)] },
+  ...costTab(v),
+  { name: 'Воронки', cols: [14, 22, 10, 10, 18, 12, 16, 12, 14, 16], rows: [['Обозначение', 'Тип', 'X, м', 'Y, м', 'Площадь сбора, м²', 'Приток, л/с', 'Пропускает, л/с', 'Загрузка, %', 'Хватает', 'Задана человеком'], ...v.drains.map((d, i) => [d.id, d.kind === 'facade' ? 'Выпуск через фасад' : 'Внутренняя', +d.p[0].toFixed(3), +d.p[1].toFixed(3), +v.check.catchment[i].area.toFixed(1), +v.cap.list[i].Q.toFixed(2), v.cap.list[i].q, +(v.cap.list[i].use * 100).toFixed(1), v.cap.list[i].ok ? 'да' : 'НЕТ', d.fixed ? 'да' : 'нет'])] },
+  { name: 'Раскрой', cols: [8, 8, 14, 10, 14, 62, 34, 13, 12, 14, 32], rows: [D.CUT_HEAD, ...D.cutRows(v)] },
+  { name: 'Детали', cols: [9, 9, 16, 14, 16, 8, 8, 12, 12, 14, 60], rows: [['№', 'Марка', 'Номер на плане', 'Карта раскроя', 'Уклон', 'Слой', 'Ряд', 'Целая', 'Площадь, м²', 'Исходная плита', 'Контур на кровле, м'], ...v.pieces.map(p => [p.id, p.mark, p.name || '', p.card || '', p.kind === 'main' ? 'основной' : 'ромб', p.layer, p.row + 1, p.full ? 'да' : 'нет', +p.area.toFixed(3), p.sheet, p.poly[0].map(q => q.map(x => x.toFixed(3)).join(' ')).join('; ')])] },
+  { name: 'Проверка', cols: [44, 60], rows: [['Показатель', 'Значение'], ['Итог', v.ok ? 'Проверка пройдена' : 'Не допущено'], ...res.conflicts.map(c => ['Конфликт', c.text]), ...[...v.cap.issues, ...v.check.issues].map(i => ['Замечание', i.text]), ['Наименьший уклон стока, %', v.check.facts.minSlope == null ? '' : +v.check.facts.minSlope.toFixed(2)], ['Наибольшая толщина, мм', Math.round(v.maxH)], ['Зазор между клиньями, мм', res.input.params.gap], ...D.rainText(res, v).map(t => ['Дождь и водосток', t]), ['Серия и каталог', res.catalog]] }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); };
+$('b-json').onclick = () => { const v = variant(); save(fname('.json'), JSON.stringify({ format: 'razuklonka-1', units: { coords: 'm', thickness: 'mm', slope: '%' }, project: st, request: input(), result: v ? { catalog: res.catalog, status: res.status, ok: v.ok, scheme: v.scheme, conflicts: res.conflicts, notes: res.notes, issues: v.check.issues, facts: v.check.facts, drains: v.drains, catchment: v.check.catchment, rain: v.cap, facets: v.facets.map(f => ({ kind: f.kind, slope: f.g.map(x => x * 100), poly: f.poly[0] })), lines: v.lines, marks: v.marks, spec: v.spec, cutting: v.cards, pieces: v.pieces } : null }), 'application/json'); };
+async function load(f) { if (/\.(xlsx|xls|csv)$/i.test(f.name)) return loadPrices(f); try { if (f.size > 3e7) throw Error('файл больше 30 МБ'); const t = await f.text(); let n;
+    if (/\.dxf$/i.test(f.name)) { if (t.startsWith('AutoCAD Binary')) throw Error('это двоичный DXF, сохраните текстовый'); n = D.readDXF(t); n.drains = n.drains.map((d, i) => ({ ...d, id: 'В' + (i + 1) })); }
+    else { const j = JSON.parse(t); n = j.project || (j.roof ? { contour: j.roof, holes: j.holes, drains: (j.drains || []).map((p, i) => ({ id: 'В' + (i + 1), p, kind: 'inner' })) } : j); }
+    const ring = r => Array.isArray(r) && r.length > 2 && r.every(p => Array.isArray(p) && p.length === 2 && p.every(x => typeof x === 'number' && isFinite(x))); if (!ring(n.contour) || !(n.holes || []).every(ring) || !(n.zones || []).every(ring) || !(n.drains || []).every(d => ring([d.p, d.p, d.p]))) throw Error('в файле нет правильного контура');
+    push(); st = mk({ name: f.name.replace(/\.\w+$/, ''), ...n, params: n.params || st.params }); st.drains = st.drains.map((d, i) => ({ id: String(d.id || 'В' + (i + 1)), p: d.p, kind: d.kind === 'facade' ? 'facade' : 'inner' })); setTool('select'); changed(); fit(); }
+  catch (x) { hint('Файл не открыт: ' + x.message); } }
+$('b-open').onclick = () => $('file').click(); $('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); }); addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+window.claude?.hot?.snapshot?.(() => st);
+const rs = new ResizeObserver(refit); rs.observe($('stage'));
+const start = s => { if (s && s.contour) st = mk(s); forms(); priceNote(); bars(); fit(); stale = true; panel(); run(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start();
+}
+</script></body></html>

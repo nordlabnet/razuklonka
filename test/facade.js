@@ -1,0 +1,3 @@
+const {C}=require('./run.js');let seed=3;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};let ok=0,n=30;
+for(let i=0;i<n;i++){const k=4+Math.floor(rnd()*6);const c=[...Array(k)].map(()=>rnd()*6.28).sort((a,b)=>a-b).map(t=>[+(11*Math.cos(t)*(.6+.4*rnd())).toFixed(2),+(8*Math.sin(t)*(.6+.4*rnd())).toFixed(2)]);if(C.util.areaRing(c)<40||C.util.selfIntersects(c)){i--;continue}
+const r=C.calculate({contour:c,bans:{inner:true,facade:'all'}});const v=r.variants[0];if(v?.ok)ok++;else console.log(r.status.search,r.errors,v?.check.issues.map(x=>x.text),JSON.stringify(c))}console.log('фасад',ok,'/',n);

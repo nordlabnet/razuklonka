@@ -1,0 +1,4 @@
+const {C}=require('./run.js');let seed=+process.argv[2];const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};let ok=0,n=0;
+while(n<40){const k=5+Math.floor(rnd()*7);const c=[...Array(k)].map(()=>rnd()*6.28).sort((a,b)=>a-b).map(t=>{const r=.4+.6*rnd();return[+(12*Math.cos(t)*r).toFixed(2),+(9*Math.sin(t)*r).toFixed(2)]});if(C.util.areaRing(c)<50||C.util.selfIntersects(c))continue;
+const d=[];for(let i=0;i<300&&d.length<2+n%3;i++){const p=[+(rnd()*24-12).toFixed(1),+(rnd()*18-9).toFixed(1)];if(C.util.inRing(p,c)&&C.util.edgesOf([c]).every(e=>C.util.segDist(p,e.a,e.b)>.3)&&d.every(q=>Math.hypot(q.p[0]-p[0],q.p[1]-p[1])>1.5))d.push({p})}
+n++;const v=C.calculate({contour:c,mode:'fixed',drains:d,params:{maxThickness:900,gap:n%6}}).variants[0];if(v?.ok)ok++;else console.log(v?.check.issues,JSON.stringify([c,d,n%6]))}console.log('заданные',ok,'/',n);
